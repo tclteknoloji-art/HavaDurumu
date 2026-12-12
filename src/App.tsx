@@ -1,0 +1,279 @@
+import { useCallback, useState } from 'react';
+import {
+  ChevronDown,
+  Info,
+  LocateFixed,
+  MapPin,
+  RefreshCw,
+  WifiOff,
+} from 'lucide-react';
+import { DailyForecastList } from './components/DailyForecastList';
+import { HeroWeatherCard } from './components/HeroWeatherCard';
+import { HourlyForecastStrip } from './components/HourlyForecastStrip';
+import { LocationSheet } from './components/LocationSheet';
+import { MethodologySheet } from './components/MethodologySheet';
+import { OutdoorFeelsLikeCard } from './components/OutdoorFeelsLikeCard';
+import { PwaInstallBanner } from './components/PwaInstallBanner';
+import { RainTruthCard } from './components/RainTruthCard';
+import { useGeolocation } from './hooks/useGeolocation';
+import { useWeather } from './hooks/useWeather';
+import {
+  loadActiveLocation,
+  loadFavoriteLocations,
+  saveActiveLocation,
+  saveFavoriteLocations,
+} from './services/storage';
+import type { SavedLocation } from './types/weather';
+
+interface AppProps {
+  swUpdateReady?: boolean;
+  onApplySwUpdate?: () => void;
+}
+
+function formatUpdatedTime(iso: string, timeZone?: string): string {
+  try {
+    return new Date(iso).toLocaleTimeString('tr-TR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      ...(timeZone ? { timeZone } : {}),
+    });
+  } catch {
+    return '--:--';
+  }
+}
+
+export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
+  const [activeLocation, setActiveLocation] = useState<SavedLocation>(() => loadActiveLocation());
+  const [favorites, setFavorites] = useState<SavedLocation[]>(() => loadFavoriteLocations());
+  const [locationSheetOpen, setLocationSheetOpen] = useState(false);
+  const [methodologyOpen, setMethodologyOpen] = useState(false);
+
+  const { weather, isLoading, isRefreshing, isOffline, error, refresh } =
+    useWeather(activeLocation);
+  const { status: geoStatus, errorMessage: geoError, locateUser } = useGeolocation();
+
+  const handleSelectLocation = useCallback((loc: SavedLocation) => {
+    setActiveLocation(loc);
+    saveActiveLocation(loc);
+  }, []);
+
+  const handleToggleFavorite = useCallback((loc: SavedLocation) => {
+    setFavorites((prev) => {
+      const exists = prev.some((f) => f.id === loc.id);
+      const next = exists
+        ? prev.length > 1
+          ? prev.filter((f) => f.id !== loc.id)
+          : prev
+        : [loc, ...prev];
+      saveFavoriteLocations(next);
+      return next;
+    });
+  }, []);
+
+  const handleGpsLocate = useCallback(async () => {
+    const resolved = await locateUser();
+    if (resolved) {
+      handleSelectLocation(resolved);
+      setLocationSheetOpen(false);
+    }
+  }, [locateUser, handleSelectLocation]);
+
+  const handleJumpToRain = useCallback(() => {
+    document.getElementById('rain-truth-section')?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
+  const themeClass = `theme-${weather?.theme ?? 'day_clear'}`;
+
+  return (
+    <div className={`app-shell ${themeClass}`}>
+      {/* Sticky Safe-Area Top Utility Bar */}
+      <header className="top-bar">
+        <div className="top-bar-inner">
+          <button
+            type="button"
+            id="open-location-sheet-btn"
+            className="location-trigger"
+            onClick={() => setLocationSheetOpen(true)}
+            aria-label={`Konum değiştir: ${activeLocation.name}, ${activeLocation.province}`}
+          >
+            {activeLocation.isCurrentGps ? (
+              <LocateFixed size={17} color="#7DD3FC" style={{ flexShrink: 0 }} aria-hidden="true" />
+            ) : (
+              <MapPin size={17} color="#7DD3FC" style={{ flexShrink: 0 }} aria-hidden="true" />
+            )}
+            <span className="location-trigger-text">
+              <span className="location-title">
+                {activeLocation.name}, {activeLocation.province}
+              </span>
+              {activeLocation.neighborhood && (
+                <span className="location-sub">{activeLocation.neighborhood}</span>
+              )}
+            </span>
+            <ChevronDown size={17} style={{ flexShrink: 0, opacity: 0.8 }} aria-hidden="true" />
+          </button>
+
+          <div className="top-actions">
+            <button
+              type="button"
+              id="refresh-weather-btn"
+              className="icon-btn"
+              onClick={() => void refresh(true)}
+              aria-label="Hava durumunu yenile"
+              disabled={isRefreshing || isLoading}
+            >
+              <RefreshCw
+                size={18}
+                className={isRefreshing || isLoading ? 'spin' : undefined}
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              type="button"
+              id="open-methodology-btn"
+              className="icon-btn"
+              onClick={() => setMethodologyOpen(true)}
+              aria-label="Kaynaklar ve doğrulama yöntemi"
+            >
+              <Info size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Compact Freshness & Offline Microline */}
+        <div className="status-microline tabular" aria-live="polite">
+          <span>
+            {weather
+              ? `Güncelleme: ${formatUpdatedTime(weather.fetchedAtIso, weather.timezone)}${
+                  weather.isFromCache ? ' · Önbellek' : ' · Canlı'
+                }`
+              : 'Çoklu model & canlı radar yükleniyor...'}
+          </span>
+          {isOffline ? (
+            <span className="status-badge-offline">
+              <WifiOff size={13} aria-hidden="true" /> Çevrimdışı
+            </span>
+          ) : (
+            <span>4 Model + Canlı Radar</span>
+          )}
+        </div>
+      </header>
+
+      <main className="main-content">
+        {/* Non-intrusive SW Update Toast */}
+        {swUpdateReady && onApplySwUpdate && (
+          <div className="a2hs-banner" role="status">
+            <span className="a2hs-text">
+              <strong>Yeni sürüm hazır.</strong> Güncel sürümü yüklemek için dokunun.
+            </span>
+            <button type="button" className="primary-pill-btn" onClick={onApplySwUpdate}>
+              Güncelle
+            </button>
+          </div>
+        )}
+
+        {/* Non-blocking warning when showing stale cache after network hiccup */}
+        {error && weather && (
+          <div className="geo-error-box" role="status" aria-live="polite">
+            {error}
+          </div>
+        )}
+
+        {/* Loading Skeleton on Cold Empty Start */}
+        {isLoading && !weather && (
+          <div className="skeleton-stack" aria-label="Hava durumu yükleniyor">
+            <div className="skeleton-box" style={{ height: 260 }} />
+            <div className="skeleton-box" style={{ height: 220 }} />
+            <div className="skeleton-box" style={{ height: 140 }} />
+          </div>
+        )}
+
+        {/* Hard Error State (only when neither network nor cache has data) */}
+        {!isLoading && !weather && error && (
+          <section className="glass-card error-card" role="alert">
+            <WifiOff size={32} color="#FDE68A" aria-hidden="true" />
+            <h1 style={{ margin: 0, fontSize: '1.15rem' }}>Hava Durumu Alınamadı</h1>
+            <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{error}</p>
+            <button
+              type="button"
+              className="primary-pill-btn"
+              onClick={() => void refresh(true)}
+            >
+              Tekrar Dene
+            </button>
+          </section>
+        )}
+
+        {/* Primary Weather Content */}
+        {weather && (
+          <>
+            <HeroWeatherCard weather={weather} onJumpToRain={handleJumpToRain} />
+
+            <div className="cards-grid">
+              <RainTruthCard weather={weather} />
+              <OutdoorFeelsLikeCard weather={weather} />
+              <HourlyForecastStrip hourly={weather.hourly} />
+              <DailyForecastList
+                daily={weather.daily}
+                currentTempC={weather.current.airTempC}
+              />
+            </div>
+
+            <PwaInstallBanner />
+          </>
+        )}
+
+        <footer className="app-footer">
+          <div>
+            Hava verileri{' '}
+            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
+              Open-Meteo (CC BY 4.0)
+            </a>{' '}
+            · Canlı radar{' '}
+            <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">
+              RainViewer
+            </a>
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={() => setMethodologyOpen(true)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--accent-rain)',
+                textDecoration: 'underline',
+                cursor: 'pointer',
+                fontSize: 'inherit',
+                minHeight: 32,
+                padding: '4px 8px',
+              }}
+            >
+              Neden Güvenilir? (7 Uygulama İncelemesi &amp; Yöntem)
+            </button>
+          </div>
+        </footer>
+      </main>
+
+      {/* Portal-mounted Sheets (outside any backdrop-filter container!) */}
+      <LocationSheet
+        isOpen={locationSheetOpen}
+        onClose={() => setLocationSheetOpen(false)}
+        activeLocation={activeLocation}
+        favorites={favorites}
+        onSelectLocation={handleSelectLocation}
+        onToggleFavorite={handleToggleFavorite}
+        onRequestGps={handleGpsLocate}
+        geoStatus={geoStatus}
+        geoError={geoError}
+      />
+
+      <MethodologySheet
+        isOpen={methodologyOpen}
+        onClose={() => setMethodologyOpen(false)}
+        weather={weather}
+      />
+    </div>
+  );
+}
+
+export default App;

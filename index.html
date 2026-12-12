@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>HavaDurumu — Dışarıda Hissedilen & Doğrulanmış Yağış</title>
+    <meta
+      name="description"
+      content="iPhone için çoklu model (ICON-EU, ECMWF, GFS, ARPEGE) ve canlı radar onaylı yağış ile dışarıda hissedilen sıcaklık Web PWA uygulaması."
+    />
+
+    <!-- iOS & Cross-Platform Standalone Web App Capabilities -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="HavaDurumu" />
+
+    <!-- Dynamic Theme Color synced to active atmospheric sky top stop -->
+    <meta name="theme-color" content="#0F4C81" id="meta-theme-color" />
+
+    <!-- Opaque 180x180 PNG for iOS Home Screen + standard favicons -->
+    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%icons/apple-touch-icon-180.png" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%icons/favicon-32.png" />
+
+    <!-- Prevent Safari auto-linking temperatures/timestamps as phone numbers -->
+    <meta name="format-detection" content="telephone=no" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
