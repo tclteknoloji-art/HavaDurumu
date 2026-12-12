@@ -37,7 +37,7 @@ interface AppProps {
 const PREVIEW_LABELS: Record<Exclude<EffectPreviewOverride, 'auto'>, string> = {
   rain: 'Yağmur Damlacıkları',
   snow: 'Kar Yağışı',
-  wind: 'Kuvvetli Rüzgar',
+  wind: 'Rüzgar Esintisi',
 };
 
 function formatUpdatedTime(iso: string, timeZone?: string): string {

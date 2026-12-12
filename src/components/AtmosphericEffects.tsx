@@ -33,14 +33,34 @@ interface SnowFlake {
   alpha: number;
 }
 
-interface WindStreak {
+interface BreezeRibbon {
   x: number;
   y: number;
-  len: number;
+  length: number;
+  amplitude: number;
+  wavelength: number;
   speed: number;
-  alpha: number;
-  curve: number;
+  phase: number;
+  age: number;
+  life: number;
+  maxAlpha: number;
   width: number;
+  hasCurl: boolean;
+  curlDir: 1 | -1;
+}
+
+interface AirMote {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  speedX: number;
+  swayAmp: number;
+  swaySpeed: number;
+  phase: number;
+  angle: number;
+  spin: number;
+  alpha: number;
 }
 
 interface Star {
@@ -52,13 +72,12 @@ interface Star {
 }
 
 /**
- * Hardware-friendly full-screen atmospheric particle canvas rendered behind
- * frosted glass cards:
- * - Angled rain streaks & water droplets on verified rain/drizzle/thunder
- * - Multi-depth drifting snowflakes on snow
- * - Sweeping translucent air-stream ribbons when wind >= 20 km/h or gusts >= 32 km/h
- * - Subtle starlight on clear night skies
- * Respects prefers-reduced-motion and pauses when backgrounded (zero iPhone battery drain).
+ * Subtle, physically grounded atmospheric canvas behind frosted glass cards:
+ * - Rain: gentle wind-angled water droplets & streaks (only on verified rain)
+ * - Snow: soft multi-depth drifting snowflakes
+ * - Wind/Breeze: organic undulating breeze currents with smooth fade-in/out lifecycle
+ *   and delicate drifting air motes (only when sustained wind is genuinely breezy)
+ * - Clear night: subtle twinkling starlight
  */
 export function AtmosphericEffects({
   icon,
@@ -80,7 +99,6 @@ export function AtmosphericEffects({
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    // Resolve active visual phenomena from real weather or preview override
     const isSnow = previewMode === 'snow' || (previewMode === 'auto' && icon === 'snow');
     const isThunder = previewMode === 'auto' && icon === 'thunder';
     const isHeavyRain =
@@ -97,20 +115,21 @@ export function AtmosphericEffects({
           icon === 'thunder'));
     const isDrizzleOnly = previewMode === 'auto' && icon === 'drizzle' && !isHeavyRain;
 
+    // Street-level wind feels noticeably calmer than 10m anemometer readings:
+    // only activate ambient breeze visuals when sustained wind is genuinely breezy.
     const effectiveWind =
       previewMode === 'wind'
-        ? 48
+        ? 30
         : previewMode === 'rain'
-          ? Math.max(windKmh, 28)
+          ? Math.min(Math.max(windKmh, 14), 32)
           : previewMode === 'snow'
-            ? Math.max(windKmh, 14)
+            ? Math.min(Math.max(windKmh, 10), 22)
             : windKmh;
-    const effectiveGust = previewMode === 'wind' ? 66 : gustKmh;
 
     const showWind =
       previewMode === 'wind' ||
-      effectiveWind >= 20 ||
-      effectiveGust >= 32;
+      (previewMode === 'auto' && (windKmh >= 28 || (windKmh >= 22 && gustKmh >= 42)));
+
     const showStars =
       previewMode === 'auto' && theme === 'night_clear' && !isRain && !isSnow;
 
@@ -125,34 +144,61 @@ export function AtmosphericEffects({
 
     const rainDrops: RainDrop[] = [];
     const snowFlakes: SnowFlake[] = [];
-    const windStreaks: WindStreak[] = [];
+    const breezeRibbons: BreezeRibbon[] = [];
+    const airMotes: AirMote[] = [];
     const stars: Star[] = [];
+
+    // 0..1 gentle scale based on realistic street-level breeze intensity
+    const breezeStrength =
+      previewMode === 'wind'
+        ? 0.55
+        : Math.min(1, Math.max(0.2, (effectiveWind - 20) / 38));
+
+    const spawnRibbon = (randomStartAge: boolean): BreezeRibbon => {
+      const life = 220 + Math.floor(Math.random() * 190); // ~3.5–6.8 sec smooth breath
+      return {
+        x: randomStartAge ? Math.random() * width : -140 + Math.random() * (width * 0.55),
+        y: height * (0.1 + Math.random() * 0.78),
+        length: 115 + Math.random() * 125,
+        amplitude: 8 + Math.random() * 11,
+        wavelength: 0.022 + Math.random() * 0.012,
+        speed: (1.15 + breezeStrength * 1.9) * (0.78 + Math.random() * 0.45),
+        phase: Math.random() * Math.PI * 2,
+        age: randomStartAge ? Math.floor(Math.random() * life) : 0,
+        life,
+        maxAlpha: (previewMode === 'wind' ? 0.16 : 0.1 + breezeStrength * 0.08) + Math.random() * 0.07,
+        width: 1.4 + Math.random() * 1.1,
+        hasCurl: Math.random() < 0.55,
+        curlDir: Math.random() < 0.5 ? -1 : 1,
+      };
+    };
 
     const seedParticles = () => {
       rainDrops.length = 0;
       snowFlakes.length = 0;
-      windStreaks.length = 0;
+      breezeRibbons.length = 0;
+      airMotes.length = 0;
       stars.length = 0;
 
       const areaScale = Math.min(1.5, Math.max(0.75, (width * height) / (390 * 844)));
 
       if (isRain) {
         const count = Math.round(
-          (isHeavyRain ? 115 : isDrizzleOnly ? 52 : 84) * areaScale
+          (isHeavyRain ? 105 : isDrizzleOnly ? 48 : 78) * areaScale
         );
         for (let i = 0; i < count; i++) {
           const isDroplet = i % 4 === 0;
           rainDrops.push({
-            x: Math.random() * (width + 120) - 60,
+            x: Math.random() * (width + 100) - 50,
             y: Math.random() * height,
             len: isDroplet
-              ? 5 + Math.random() * 5
-              : (isHeavyRain ? 22 : isDrizzleOnly ? 12 : 17) + Math.random() * 16,
-            speed: (isHeavyRain ? 13.5 : isDrizzleOnly ? 7.5 : 10.5) + Math.random() * 6,
+              ? 5 + Math.random() * 4.5
+              : (isHeavyRain ? 20 : isDrizzleOnly ? 11 : 15) + Math.random() * 14,
+            speed: (isHeavyRain ? 12 : isDrizzleOnly ? 7 : 9.8) + Math.random() * 5,
             alpha: isDroplet
-              ? 0.44 + Math.random() * 0.3
-              : (isHeavyRain ? 0.32 : 0.24) + Math.random() * 0.24,
-            width: isDroplet ? 2.0 + Math.random() * 1.0 : 1.15 + Math.random() * 0.75,
+              ? 0.42 + Math.random() * 0.28
+              : (isHeavyRain ? 0.3 : 0.22) + Math.random() * 0.22,
+            width: isDroplet ? 1.9 + Math.random() * 0.9 : 1.1 + Math.random() * 0.7,
             isDroplet,
           });
         }
@@ -161,13 +207,13 @@ export function AtmosphericEffects({
       if (isSnow) {
         const count = Math.round(82 * areaScale);
         for (let i = 0; i < count; i++) {
-          const depth = Math.random(); // 0 = far, 1 = near
+          const depth = Math.random();
           snowFlakes.push({
             x: Math.random() * width,
             y: Math.random() * height,
             radius: 1.5 + depth * 3.5,
-            speedY: 0.7 + depth * 1.65,
-            swayAmp: 0.4 + Math.random() * 1.1,
+            speedY: 0.7 + depth * 1.6,
+            swayAmp: 0.45 + Math.random() * 1.1,
             swaySpeed: 0.008 + Math.random() * 0.014,
             phase: Math.random() * Math.PI * 2,
             alpha: 0.36 + depth * 0.54,
@@ -176,17 +222,27 @@ export function AtmosphericEffects({
       }
 
       if (showWind) {
-        const windIntensity = Math.min(1, Math.max(0.3, (effectiveWind - 15) / 40));
-        const count = Math.round((previewMode === 'wind' ? 30 : 12 + windIntensity * 16) * areaScale);
-        for (let i = 0; i < count; i++) {
-          windStreaks.push({
-            x: Math.random() * (width + 260) - 260,
-            y: Math.random() * height,
-            len: 100 + Math.random() * 190,
-            speed: (7 + windIntensity * 12) * (0.75 + Math.random() * 0.6),
-            alpha: (previewMode === 'wind' ? 0.26 : 0.16) + Math.random() * 0.2,
-            curve: (Math.random() - 0.5) * 32,
-            width: 1.35 + Math.random() * 1.55,
+        const ribbonCount = Math.round((previewMode === 'wind' ? 8 : 4 + breezeStrength * 4) * areaScale);
+        for (let i = 0; i < ribbonCount; i++) {
+          breezeRibbons.push(spawnRibbon(true));
+        }
+
+        // Delicate drifting breeze flecks / air-flow motes riding the same gentle current
+        const moteCount = Math.round((previewMode === 'wind' ? 24 : 12 + breezeStrength * 12) * areaScale);
+        for (let i = 0; i < moteCount; i++) {
+          const depth = Math.random();
+          airMotes.push({
+            x: Math.random() * width,
+            y: height * (0.08 + Math.random() * 0.84),
+            rx: 1.8 + depth * 2.6,
+            ry: 0.8 + depth * 1.1,
+            speedX: (0.9 + breezeStrength * 1.8) * (0.65 + depth * 0.75),
+            swayAmp: 0.35 + Math.random() * 0.65,
+            swaySpeed: 0.018 + Math.random() * 0.02,
+            phase: Math.random() * Math.PI * 2,
+            angle: (Math.random() - 0.5) * 0.8,
+            spin: (Math.random() - 0.5) * 0.025,
+            alpha: (previewMode === 'wind' ? 0.22 : 0.12 + breezeStrength * 0.1) + depth * 0.18,
           });
         }
       }
@@ -227,10 +283,9 @@ export function AtmosphericEffects({
       ctx.clearRect(0, 0, width, height);
       tick++;
 
-      // Subtle lightning glow on thunderstorms
       if (isThunder && animate) {
         if (tick >= nextFlashTick) {
-          flashAlpha = 0.22;
+          flashAlpha = 0.2;
           nextFlashTick = tick + 200 + Math.floor(Math.random() * 320);
         }
         if (flashAlpha > 0.005) {
@@ -243,7 +298,9 @@ export function AtmosphericEffects({
       // 1. Starlight on clear night skies
       if (showStars) {
         for (const s of stars) {
-          const twinkle = animate ? 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(tick * s.speed + s.phase)) : 0.6;
+          const twinkle = animate
+            ? 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(tick * s.speed + s.phase))
+            : 0.6;
           ctx.fillStyle = `rgba(241, 245, 249, ${twinkle})`;
           ctx.beginPath();
           ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -251,43 +308,113 @@ export function AtmosphericEffects({
         }
       }
 
-      // 2. Wind ribbons / gust streamlines
+      // 2. Organic Breeze Effect: gently undulating air currents + floating breeze motes
       if (showWind) {
         ctx.lineCap = 'round';
-        for (const w of windStreaks) {
-          const grad = ctx.createLinearGradient(w.x, w.y, w.x + w.len, w.y + w.curve * 0.25);
-          grad.addColorStop(0, 'rgba(226, 232, 240, 0)');
-          grad.addColorStop(0.45, `rgba(226, 232, 240, ${w.alpha})`);
-          grad.addColorStop(0.8, `rgba(186, 230, 253, ${w.alpha * 0.85})`);
-          grad.addColorStop(1, 'rgba(226, 232, 240, 0)');
+        ctx.lineJoin = 'round';
 
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = w.width;
-          ctx.beginPath();
-          ctx.moveTo(w.x, w.y);
-          ctx.quadraticCurveTo(
-            w.x + w.len * 0.52,
-            w.y + w.curve,
-            w.x + w.len,
-            w.y + w.curve * 0.22
-          );
-          ctx.stroke();
+        for (let idx = 0; idx < breezeRibbons.length; idx++) {
+          const r = breezeRibbons[idx];
+          const progress = r.age / r.life;
+          // Smooth bell-curve fade in & fade out (never pops in/out harshly)
+          const envelope = Math.sin(Math.PI * Math.min(1, Math.max(0, progress)));
+          const curAlpha = r.maxAlpha * envelope;
+
+          if (curAlpha > 0.008) {
+            const segments = 24;
+            const headX = r.x + r.length;
+            const tailY = r.y + Math.sin(r.phase) * r.amplitude;
+            const headY =
+              r.y + Math.sin(r.length * r.wavelength + r.phase) * r.amplitude;
+
+            const grad = ctx.createLinearGradient(r.x, tailY, headX, headY);
+            grad.addColorStop(0, 'rgba(224, 242, 254, 0)');
+            grad.addColorStop(0.28, `rgba(224, 242, 254, ${curAlpha * 0.72})`);
+            grad.addColorStop(0.72, `rgba(186, 230, 253, ${curAlpha})`);
+            grad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+
+            ctx.beginPath();
+            let lastX = r.x;
+            let lastY = tailY;
+            ctx.moveTo(lastX, lastY);
+
+            for (let s = 1; s <= segments; s++) {
+              const t = s / segments;
+              const px = r.x + t * r.length;
+              const py =
+                r.y +
+                Math.sin(t * r.length * r.wavelength + r.phase) *
+                  r.amplitude *
+                  (0.45 + 0.55 * t);
+              ctx.lineTo(px, py);
+              lastX = px;
+              lastY = py;
+            }
+
+            // Optional soft breeze curl at the leading tip (classic gentle wind swirl)
+            if (r.hasCurl) {
+              const curlR = 9 + r.amplitude * 0.45;
+              const cy = lastY + r.curlDir * curlR;
+              const startA = r.curlDir === -1 ? Math.PI * 0.5 : -Math.PI * 0.5;
+              const endA =
+                r.curlDir === -1 ? -Math.PI * 0.85 : Math.PI * 0.85;
+              ctx.arc(lastX, cy, curlR, startA, endA, r.curlDir === -1);
+            }
+
+            // Soft outer breeze halo + crisp inner air filament
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = r.width * 3.4;
+            ctx.globalAlpha = 0.28;
+            ctx.stroke();
+
+            ctx.globalAlpha = 1;
+            ctx.lineWidth = r.width;
+            ctx.stroke();
+          }
 
           if (animate) {
-            w.x += w.speed;
-            w.y += Math.sin(tick * 0.02 + w.x * 0.005) * 0.35;
-            if (w.x - 20 > width) {
-              w.x = -w.len - Math.random() * 140;
-              w.y = Math.random() * height;
+            r.x += r.speed;
+            r.phase -= 0.022;
+            r.age++;
+            if (r.age >= r.life || r.x > width + 80) {
+              breezeRibbons[idx] = spawnRibbon(false);
             }
+          }
+        }
+
+        // Floating soft breeze motes drifting gently with the air wave
+        for (const m of airMotes) {
+          ctx.save();
+          ctx.translate(m.x, m.y);
+          ctx.rotate(m.angle);
+          const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, m.rx * 1.4);
+          grad.addColorStop(0, `rgba(240, 249, 255, ${m.alpha})`);
+          grad.addColorStop(0.6, `rgba(186, 230, 253, ${m.alpha * 0.5})`);
+          grad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, m.rx * 1.4, m.ry * 1.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (animate) {
+            m.x += m.speedX;
+            m.y += Math.sin(tick * m.swaySpeed + m.phase) * m.swayAmp;
+            m.angle += m.spin;
+            if (m.x > width + 20) {
+              m.x = -20;
+              m.y = height * (0.08 + Math.random() * 0.84);
+            }
+            if (m.y < -15) m.y = height + 10;
+            if (m.y > height + 15) m.y = -10;
           }
         }
       }
 
       // 3. Rain streaks & water droplets
       if (isRain) {
-        // Wind-coupled slant angle
-        const slant = Math.min(0.42, 0.08 + effectiveWind * 0.0075);
+        // Realistic gentle rain slant proportional to street-level breeze
+        const slant = Math.min(0.24, 0.04 + effectiveWind * 0.0042);
         ctx.lineCap = 'round';
 
         for (const d of rainDrops) {
@@ -295,7 +422,6 @@ export function AtmosphericEffects({
           const dy = d.len;
 
           if (d.isDroplet) {
-            // Crisp teardrop/water-droplet glint
             const dropGrad = ctx.createLinearGradient(d.x, d.y, d.x + dx, d.y + dy);
             dropGrad.addColorStop(0, `rgba(186, 230, 253, ${d.alpha * 0.2})`);
             dropGrad.addColorStop(1, `rgba(224, 242, 254, ${d.alpha})`);
@@ -326,9 +452,9 @@ export function AtmosphericEffects({
           if (animate) {
             d.x += d.speed * slant;
             d.y += d.speed;
-            if (d.y > height + 24 || d.x > width + 80) {
+            if (d.y > height + 24 || d.x > width + 60) {
               d.y = -20 - Math.random() * 80;
-              d.x = Math.random() * (width + 140) - 90;
+              d.x = Math.random() * (width + 100) - 60;
             }
           }
         }
@@ -336,7 +462,7 @@ export function AtmosphericEffects({
 
       // 4. Drifting multi-depth snowflakes
       if (isSnow) {
-        const windDrift = Math.min(2.6, effectiveWind * 0.045);
+        const windDrift = Math.min(1.8, effectiveWind * 0.032);
         for (const f of snowFlakes) {
           const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius * 1.45);
           grad.addColorStop(0, `rgba(255, 255, 255, ${f.alpha})`);
