@@ -112,28 +112,32 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
       {/* Sticky Safe-Area Top Utility Bar */}
       <header className="top-bar">
         <div className="top-bar-inner">
-          <button
-            type="button"
-            id="open-location-sheet-btn"
-            className="location-trigger"
-            onClick={() => setLocationSheetOpen(true)}
-            aria-label={`Konum değiştir: ${activeLocation.name}, ${activeLocation.province}`}
-          >
-            {activeLocation.isCurrentGps ? (
-              <LocateFixed size={17} color="#7DD3FC" style={{ flexShrink: 0 }} aria-hidden="true" />
-            ) : (
-              <MapPin size={17} color="#7DD3FC" style={{ flexShrink: 0 }} aria-hidden="true" />
-            )}
-            <span className="location-trigger-text">
-              <span className="location-title">
-                {activeLocation.name}, {activeLocation.province}
-              </span>
-              {activeLocation.neighborhood && (
-                <span className="location-sub">{activeLocation.neighborhood}</span>
+          <div className="top-bar-left">
+            <button
+              type="button"
+              id="open-location-sheet-btn"
+              className="location-trigger"
+              onClick={() => setLocationSheetOpen(true)}
+              aria-label={`Konum değiştir: ${activeLocation.name}, ${activeLocation.province}`}
+            >
+              {activeLocation.isCurrentGps ? (
+                <LocateFixed size={17} color="#7DD3FC" style={{ flexShrink: 0 }} aria-hidden="true" />
+              ) : (
+                <MapPin size={17} color="#7DD3FC" style={{ flexShrink: 0 }} aria-hidden="true" />
               )}
-            </span>
-            <ChevronDown size={17} style={{ flexShrink: 0, opacity: 0.8 }} aria-hidden="true" />
-          </button>
+              <span className="location-trigger-text">
+                <span className="location-title">
+                  {activeLocation.name}, {activeLocation.province}
+                </span>
+                {activeLocation.neighborhood && (
+                  <span className="location-sub">{activeLocation.neighborhood}</span>
+                )}
+              </span>
+              <ChevronDown size={17} style={{ flexShrink: 0, opacity: 0.8 }} aria-hidden="true" />
+            </button>
+
+            <span className="top-brand-signature">Cevahir</span>
+          </div>
 
           <div className="top-actions">
             <button
