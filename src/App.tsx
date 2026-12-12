@@ -136,7 +136,25 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
               <ChevronDown size={17} style={{ flexShrink: 0, opacity: 0.8 }} aria-hidden="true" />
             </button>
 
-            <span className="top-brand-signature">Cevahir</span>
+            <span className="top-brand-signature" aria-label="Cevahir">
+              <svg
+                width="11"
+                height="11"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+                className="top-brand-gem"
+              >
+                <path
+                  d="M8 1.2L14 6.2L8 14.8L2 6.2L8 1.2Z"
+                  stroke="#7DD3FC"
+                  strokeWidth="1.5"
+                  fill="rgba(125, 211, 252, 0.22)"
+                />
+                <path d="M2.6 6.2H13.4" stroke="#7DD3FC" strokeWidth="1.1" />
+              </svg>
+              <span>CEVAHİR</span>
+            </span>
           </div>
 
           <div className="top-actions">
