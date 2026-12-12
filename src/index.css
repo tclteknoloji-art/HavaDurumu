@@ -135,12 +135,22 @@ textarea {
 
 /* Full-bleed atmospheric sky shell */
 .app-shell {
+  position: relative;
   min-height: 100vh;
   min-height: 100dvh;
   background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-bot) 100%);
   transition: background 450ms ease;
   display: flex;
   flex-direction: column;
+}
+
+.atmospheric-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
 }
 
 @media (display-mode: standalone) {
@@ -266,6 +276,8 @@ textarea {
 
 /* Main Content Layout */
 .main-content {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 920px;
   margin: 0 auto;
@@ -278,6 +290,48 @@ textarea {
   gap: 14px;
   flex: 1;
   min-width: 0;
+}
+
+.effect-preview-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(125, 211, 252, 0.34);
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.effect-chip-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.effect-chip-btn {
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.effect-chip-btn.is-active {
+  background: rgba(125, 211, 252, 0.2);
+  border-color: rgba(125, 211, 252, 0.55);
+  color: var(--text-primary);
 }
 
 /* Frosted Glass Card Surface */

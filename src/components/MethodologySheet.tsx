@@ -1,15 +1,32 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ShieldCheck, Sparkles, Thermometer, X } from 'lucide-react';
+import {
+  CloudRain,
+  ShieldCheck,
+  Snowflake,
+  Sparkles,
+  Thermometer,
+  Wind,
+  X,
+} from 'lucide-react';
 import type { WeatherViewModel } from '../types/weather';
+import type { EffectPreviewOverride } from './AtmosphericEffects';
 
 interface MethodologySheetProps {
   isOpen: boolean;
   onClose: () => void;
   weather: WeatherViewModel | null;
+  effectPreview: EffectPreviewOverride;
+  onChangeEffectPreview: (mode: EffectPreviewOverride) => void;
 }
 
-export function MethodologySheet({ isOpen, onClose, weather }: MethodologySheetProps) {
+export function MethodologySheet({
+  isOpen,
+  onClose,
+  weather,
+  effectPreview,
+  onChangeEffectPreview,
+}: MethodologySheetProps) {
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -20,6 +37,11 @@ export function MethodologySheet({ isOpen, onClose, weather }: MethodologySheetP
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const choosePreview = (mode: EffectPreviewOverride) => {
+    onChangeEffectPreview(mode);
+    onClose();
+  };
 
   return createPortal(
     <div
@@ -37,7 +59,7 @@ export function MethodologySheet({ isOpen, onClose, weather }: MethodologySheetP
       >
         <div className="sheet-header">
           <h2 id="methodology-sheet-title" className="sheet-title">
-            Kaynak, Benchmark & Doğrulama Yöntemi
+            Kaynak, Efektler & Doğrulama
           </h2>
           <button
             type="button"
@@ -50,6 +72,52 @@ export function MethodologySheet({ isOpen, onClose, weather }: MethodologySheetP
         </div>
 
         <div className="sheet-body" style={{ fontSize: '0.86rem', lineHeight: 1.55 }}>
+          <div>
+            <h3 className="card-kicker" style={{ marginBottom: 8, color: 'var(--accent-rain)' }}>
+              <Sparkles size={14} aria-hidden="true" /> Atmosfer Efektleri (Canlı Önizleme)
+            </h3>
+            <p style={{ margin: '0 0 8px', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+              Efektler normalde gerçek hava durumuna göre otomatik çalışır. Aşağıdan yağmur, kar ve
+              rüzgar animasyonlarını anında test edebilirsiniz:
+            </p>
+            <div className="effect-chip-group">
+              <button
+                type="button"
+                className={`effect-chip-btn ${effectPreview === 'auto' ? 'is-active' : ''}`}
+                onClick={() => choosePreview('auto')}
+              >
+                <Sparkles size={16} aria-hidden="true" />
+                <span>Gerçek</span>
+              </button>
+              <button
+                type="button"
+                id="preview-effect-rain"
+                className={`effect-chip-btn ${effectPreview === 'rain' ? 'is-active' : ''}`}
+                onClick={() => choosePreview('rain')}
+              >
+                <CloudRain size={16} aria-hidden="true" />
+                <span>Yağmur</span>
+              </button>
+              <button
+                type="button"
+                id="preview-effect-snow"
+                className={`effect-chip-btn ${effectPreview === 'snow' ? 'is-active' : ''}`}
+                onClick={() => choosePreview('snow')}
+              >
+                <Snowflake size={16} aria-hidden="true" />
+                <span>Kar</span>
+              </button>
+              <button
+                type="button"
+                id="preview-effect-wind"
+                className={`effect-chip-btn ${effectPreview === 'wind' ? 'is-active' : ''}`}
+                onClick={() => choosePreview('wind')}
+              >
+                <Wind size={16} aria-hidden="true" />
+                <span>Rüzgar</span>
+              </button>
+            </div>
+          </div>
           <div>
             <h3
               className="card-kicker"

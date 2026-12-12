@@ -7,6 +7,10 @@ import {
   RefreshCw,
   WifiOff,
 } from 'lucide-react';
+import {
+  AtmosphericEffects,
+  type EffectPreviewOverride,
+} from './components/AtmosphericEffects';
 import { DailyForecastList } from './components/DailyForecastList';
 import { HeroWeatherCard } from './components/HeroWeatherCard';
 import { HourlyForecastStrip } from './components/HourlyForecastStrip';
@@ -30,6 +34,12 @@ interface AppProps {
   onApplySwUpdate?: () => void;
 }
 
+const PREVIEW_LABELS: Record<Exclude<EffectPreviewOverride, 'auto'>, string> = {
+  rain: 'Yağmur Damlacıkları',
+  snow: 'Kar Yağışı',
+  wind: 'Kuvvetli Rüzgar',
+};
+
 function formatUpdatedTime(iso: string, timeZone?: string): string {
   try {
     return new Date(iso).toLocaleTimeString('tr-TR', {
@@ -47,6 +57,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
   const [favorites, setFavorites] = useState<SavedLocation[]>(() => loadFavoriteLocations());
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
   const [methodologyOpen, setMethodologyOpen] = useState(false);
+  const [effectPreview, setEffectPreview] = useState<EffectPreviewOverride>('auto');
 
   const { weather, isLoading, isRefreshing, isOffline, error, refresh } =
     useWeather(activeLocation);
@@ -86,6 +97,18 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
 
   return (
     <div className={`app-shell ${themeClass}`}>
+      {/* Real-time Atmospheric Canvas (Rain droplets, Snowflakes, Wind ribbons, Night stars) */}
+      {weather && (
+        <AtmosphericEffects
+          icon={weather.current.icon}
+          rainStatus={weather.rain.status}
+          theme={weather.theme}
+          windKmh={weather.current.windKmh}
+          gustKmh={weather.current.gustKmh}
+          previewMode={effectPreview}
+        />
+      )}
+
       {/* Sticky Safe-Area Top Utility Bar */}
       <header className="top-bar">
         <div className="top-bar-inner">
@@ -132,7 +155,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
               id="open-methodology-btn"
               className="icon-btn"
               onClick={() => setMethodologyOpen(true)}
-              aria-label="Kaynaklar ve doğrulama yöntemi"
+              aria-label="Kaynaklar, efektler ve doğrulama yöntemi"
             >
               <Info size={18} aria-hidden="true" />
             </button>
@@ -159,6 +182,22 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
       </header>
 
       <main className="main-content">
+        {/* Active Effect Preview Indicator (only shown when testing an effect) */}
+        {effectPreview !== 'auto' && (
+          <div className="effect-preview-banner" role="status">
+            <span>
+              Efekt önizleme: <strong>{PREVIEW_LABELS[effectPreview]}</strong>
+            </span>
+            <button
+              type="button"
+              className="mini-action-btn"
+              onClick={() => setEffectPreview('auto')}
+            >
+              Gerçeğe Dön
+            </button>
+          </div>
+        )}
+
         {/* Non-intrusive SW Update Toast */}
         {swUpdateReady && onApplySwUpdate && (
           <div className="a2hs-banner" role="status">
@@ -248,7 +287,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
                 padding: '4px 8px',
               }}
             >
-              Neden Güvenilir? (7 Uygulama İncelemesi &amp; Yöntem)
+              Kaynak, Efektler &amp; Yöntem (7 Uygulama İncelemesi)
             </button>
           </div>
         </footer>
@@ -271,6 +310,8 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
         isOpen={methodologyOpen}
         onClose={() => setMethodologyOpen(false)}
         weather={weather}
+        effectPreview={effectPreview}
+        onChangeEffectPreview={setEffectPreview}
       />
     </div>
   );
