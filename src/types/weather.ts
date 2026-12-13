@@ -190,6 +190,35 @@ export interface CurrentConditions {
   sunsetLabel: string;
 }
 
+export interface PollenItem {
+  key: string;
+  labelTr: string;
+  value: number; // grains/m³
+  levelTr: 'Yok' | 'Düşük' | 'Orta' | 'Yüksek';
+}
+
+export interface AirQualityData {
+  europeanAqi: number;
+  categoryTr: string;
+  tone: 'good' | 'fair' | 'moderate' | 'poor' | 'very_poor';
+  adviceTr: string;
+  pm25: number;
+  pm10: number;
+  no2: number;
+  ozone: number;
+  pollenLevelTr: 'Yok' | 'Düşük' | 'Orta' | 'Yüksek';
+  pollenSummaryTr: string;
+  pollens: PollenItem[];
+}
+
+export interface ActivityRecommendation {
+  id: 'run_walk' | 'car_wash' | 'laundry' | 'commute';
+  titleTr: string;
+  verdictTr: string;
+  detailTr: string;
+  tone: 'great' | 'caution' | 'avoid';
+}
+
 export interface WeatherViewModel {
   location: SavedLocation;
   fetchedAtIso: string;
@@ -198,6 +227,8 @@ export interface WeatherViewModel {
   current: CurrentConditions;
   feelsLike: FeelsLikeResult;
   rain: RainConsensusResult;
+  airQuality: AirQualityData | null;
+  activities: ActivityRecommendation[];
   hourly: HourlyForecastItem[];
   daily: DailyForecastItem[];
   isFromCache?: boolean;

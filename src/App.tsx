@@ -1,12 +1,17 @@
 import { useCallback, useState } from 'react';
 import {
+  ArrowDown,
   ChevronDown,
+  Download,
   Info,
   LocateFixed,
+  Lock,
   MapPin,
   RefreshCw,
+  Smartphone,
   WifiOff,
 } from 'lucide-react';
+import { AirQualityCard } from './components/AirQualityCard';
 import {
   AtmosphericEffects,
   type EffectPreviewOverride,
@@ -14,12 +19,16 @@ import {
 import { DailyForecastList } from './components/DailyForecastList';
 import { HeroWeatherCard } from './components/HeroWeatherCard';
 import { HourlyForecastStrip } from './components/HourlyForecastStrip';
+import { InstallAndWidgetSheet } from './components/InstallAndWidgetSheet';
 import { LocationSheet } from './components/LocationSheet';
 import { MethodologySheet } from './components/MethodologySheet';
 import { OutdoorFeelsLikeCard } from './components/OutdoorFeelsLikeCard';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
 import { RainTruthCard } from './components/RainTruthCard';
+import { SmartActivitiesCard } from './components/SmartActivitiesCard';
 import { useGeolocation } from './hooks/useGeolocation';
+import { usePwaInstall } from './hooks/usePwaInstall';
+import { useTouchGestures } from './hooks/useTouchGestures';
 import { useWeather } from './hooks/useWeather';
 import {
   loadActiveLocation,
@@ -57,11 +66,16 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
   const [favorites, setFavorites] = useState<SavedLocation[]>(() => loadFavoriteLocations());
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
   const [methodologyOpen, setMethodologyOpen] = useState(false);
+  const [installSheetState, setInstallSheetState] = useState<{
+    open: boolean;
+    tab: 'install' | 'widget';
+  }>({ open: false, tab: 'install' });
   const [effectPreview, setEffectPreview] = useState<EffectPreviewOverride>('auto');
 
   const { weather, isLoading, isRefreshing, isOffline, error, refresh } =
     useWeather(activeLocation);
   const { status: geoStatus, errorMessage: geoError, locateUser } = useGeolocation();
+  const { platform, isStandalone, canPromptNativeInstall, triggerNativeInstall } = usePwaInstall();
 
   const handleSelectLocation = useCallback((loc: SavedLocation) => {
     setActiveLocation(loc);
@@ -93,11 +107,49 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
     document.getElementById('rain-truth-section')?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
+  // Swipe between saved favorite locations
+  const activeFavIndex = favorites.findIndex((f) => f.id === activeLocation.id);
+  const handleSwipeCity = useCallback(
+    (delta: 1 | -1) => {
+      if (favorites.length <= 1) return;
+      const curIdx = favorites.findIndex((f) => f.id === activeLocation.id);
+      const startIdx = curIdx >= 0 ? curIdx : 0;
+      const nextIdx = (startIdx + delta + favorites.length) % favorites.length;
+      handleSelectLocation(favorites[nextIdx]);
+    },
+    [favorites, activeLocation.id, handleSelectLocation]
+  );
+
+  const anyModalOpen = locationSheetOpen || methodologyOpen || installSheetState.open;
+  const { pullDistance, isPullReady } = useTouchGestures({
+    enabled: !anyModalOpen,
+    canSwipeCities: favorites.length > 1,
+    onPullRefresh: () => void refresh(true),
+    onSwipeNextCity: () => handleSwipeCity(1),
+    onSwipePrevCity: () => handleSwipeCity(-1),
+  });
+
+  const handleFooterInstallClick = useCallback(async () => {
+    if (canPromptNativeInstall) {
+      const accepted = await triggerNativeInstall();
+      if (accepted) return;
+    }
+    setInstallSheetState({ open: true, tab: 'install' });
+  }, [canPromptNativeInstall, triggerNativeInstall]);
+
+  const installLinkLabel = isStandalone
+    ? 'Ana Ekrana Eklendi'
+    : platform === 'ios'
+      ? 'Kısayol Ekle (iPhone)'
+      : platform === 'android'
+        ? 'Kısayol Ekle (Android)'
+        : 'Ana Ekrana Ekle';
+
   const themeClass = `theme-${weather?.theme ?? 'day_clear'}`;
 
   return (
     <div className={`app-shell ${themeClass}`}>
-      {/* Real-time Atmospheric Canvas (Rain droplets, Snowflakes, Wind ribbons, Night stars) */}
+      {/* Real-time Atmospheric Canvas (Rain droplets, Snowflakes, Wind breeze, Night stars) */}
       {weather && (
         <AtmosphericEffects
           icon={weather.current.icon}
@@ -203,6 +255,25 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
         </div>
       </header>
 
+      {/* Pull-to-Refresh Indicator for iPhone Standalone PWA */}
+      {pullDistance > 6 && (
+        <div
+          className="ptr-indicator"
+          style={{ height: `${Math.min(54, pullDistance)}px`, opacity: Math.min(1, pullDistance / 45) }}
+          aria-live="polite"
+        >
+          <ArrowDown
+            size={15}
+            style={{
+              transform: isPullReady ? 'rotate(180deg)' : 'rotate(0deg)',
+              transition: 'transform 160ms ease',
+            }}
+            aria-hidden="true"
+          />
+          <span>{isPullReady ? 'Yenilemek için bırakın' : 'Yenilemek için aşağı çekin'}</span>
+        </div>
+      )}
+
       <main className="main-content">
         {/* Active Effect Preview Indicator (only shown when testing an effect) */}
         {effectPreview !== 'auto' && (
@@ -269,10 +340,30 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
           <>
             <HeroWeatherCard weather={weather} onJumpToRain={handleJumpToRain} />
 
+            {/* Favorite Cities Swipe Indicator Dots */}
+            {favorites.length > 1 && (
+              <nav className="city-dots-bar" aria-label="Favori konumlar arası hızlı geçiş">
+                {favorites.map((fav, idx) => (
+                  <button
+                    key={fav.id}
+                    type="button"
+                    className={`city-dot-btn ${idx === activeFavIndex ? 'is-active' : ''}`}
+                    onClick={() => handleSelectLocation(fav)}
+                    aria-label={`${fav.name}, ${fav.province} konumuna geç`}
+                    aria-current={idx === activeFavIndex ? 'true' : undefined}
+                  >
+                    <span className="city-dot" />
+                  </button>
+                ))}
+              </nav>
+            )}
+
             <div className="cards-grid">
               <RainTruthCard weather={weather} />
               <OutdoorFeelsLikeCard weather={weather} />
               <HourlyForecastStrip hourly={weather.hourly} />
+              <SmartActivitiesCard activities={weather.activities ?? []} />
+              <AirQualityCard airQuality={weather.airQuality ?? null} />
               <DailyForecastList
                 daily={weather.daily}
                 currentTempC={weather.current.airTempC}
@@ -284,8 +375,35 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
         )}
 
         <footer className="app-footer">
+          {/* Compact Platform-Aware Bottom Shortcut & Lock Screen Widget Links */}
+          <div className="footer-shortcuts">
+            <button
+              type="button"
+              id="footer-install-shortcut-btn"
+              className="footer-shortcut-btn"
+              onClick={() => void handleFooterInstallClick()}
+            >
+              {canPromptNativeInstall ? (
+                <Download size={13} aria-hidden="true" />
+              ) : (
+                <Smartphone size={13} aria-hidden="true" />
+              )}
+              <span>{installLinkLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              id="footer-widget-guide-btn"
+              className="footer-shortcut-btn"
+              onClick={() => setInstallSheetState({ open: true, tab: 'widget' })}
+            >
+              <Lock size={13} aria-hidden="true" />
+              <span>Kilit Ekranı Widget’ı</span>
+            </button>
+          </div>
+
           <div>
-            Hava verileri{' '}
+            Hava &amp; AQI verileri{' '}
             <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
               Open-Meteo (CC BY 4.0)
             </a>{' '}
@@ -334,6 +452,17 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
         weather={weather}
         effectPreview={effectPreview}
         onChangeEffectPreview={setEffectPreview}
+      />
+
+      <InstallAndWidgetSheet
+        isOpen={installSheetState.open}
+        initialTab={installSheetState.tab}
+        onClose={() => setInstallSheetState((s) => ({ ...s, open: false }))}
+        platform={platform}
+        isStandalone={isStandalone}
+        canPromptNativeInstall={canPromptNativeInstall}
+        onTriggerNativeInstall={triggerNativeInstall}
+        activeLocation={activeLocation}
       />
     </div>
   );

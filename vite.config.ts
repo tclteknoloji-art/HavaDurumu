@@ -18,17 +18,17 @@ export default defineConfig({
         'icons/icon-maskable-512.png',
       ],
       manifest: {
-        name: 'HavaDurumu — Doğrulanmış Hava & Hissedilen',
-        short_name: 'HavaDurumu',
+        name: 'Cevahir HavaDurumu — Doğrulanmış Hava & Hissedilen',
+        short_name: 'Cevahir Hava',
         description:
-          'iPhone için çoklu model + canlı radar onaylı yağış ve dışarıda hissedilen sıcaklık hava durumu uygulaması.',
+          'iPhone ve Android için çoklu model + canlı radar onaylı yağış, hava kalitesi ve dışarıda hissedilen sıcaklık PWA uygulaması.',
         lang: 'tr',
         dir: 'ltr',
         start_url: '/HavaDurumu/?source=pwa',
         scope: '/HavaDurumu/',
         display: 'standalone',
         orientation: 'portrait-primary',
-        background_color: '#0F4C81',
+        background_color: '#0B2246',
         theme_color: '#0F4C81',
         icons: [
           {
@@ -56,13 +56,13 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/api\.open-meteo\.com\/.*/i,
+            urlPattern: /^https:\/\/(api|air-quality-api)\.open-meteo\.com\/.*/i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'open-meteo-api',
               networkTimeoutSeconds: 8,
               expiration: {
-                maxEntries: 30,
+                maxEntries: 40,
                 maxAgeSeconds: 60 * 60 * 6,
               },
               cacheableResponse: {

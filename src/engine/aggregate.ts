@@ -1,4 +1,5 @@
 import type {
+  AirQualityData,
   CurrentConditions,
   DailyForecastItem,
   HourlyForecastItem,
@@ -6,6 +7,7 @@ import type {
   SavedLocation,
   WeatherViewModel,
 } from '../types/weather';
+import { fetchAirQuality } from '../services/airQuality';
 import {
   CONSENSUS_MODELS,
   fetchOpenMeteoMultiModel,
@@ -14,6 +16,7 @@ import {
   type OpenMeteoMultiModelResponse,
 } from '../services/openMeteo';
 import { createUnavailableRadar, verifyLiveRadarAtLocation } from '../services/rainViewer';
+import { computeSmartActivities } from './activities';
 import { computeOutdoorFeelsLike } from './feelsLike';
 import {
   computeCalibratedHourPrecip,
@@ -74,7 +77,8 @@ function formatTurkishDayLabel(isoDate: string, idx: number): string {
 export function buildWeatherViewModel(
   location: SavedLocation,
   raw: OpenMeteoMultiModelResponse,
-  radar: RadarVerification
+  radar: RadarVerification,
+  airQuality: AirQualityData | null = null
 ): WeatherViewModel {
   const hourly = raw.hourly;
   const daily = raw.daily;
@@ -388,6 +392,14 @@ export function buildWeatherViewModel(
     sunsetHour,
   });
 
+  const activities = computeSmartActivities({
+    current,
+    feelsLike,
+    rain,
+    airQuality,
+    daily: dailyForecast,
+  });
+
   return {
     location,
     fetchedAtIso: new Date().toISOString(),
@@ -396,25 +408,28 @@ export function buildWeatherViewModel(
     current,
     feelsLike,
     rain,
+    airQuality,
+    activities,
     hourly: hourlyForecast,
     daily: dailyForecast,
   };
 }
 
 /**
- * Fetches Open-Meteo multi-model NWP data and RainViewer live z=7 radar in parallel,
- * assembling the complete WeatherViewModel.
+ * Fetches Open-Meteo multi-model NWP data, RainViewer live z=7 radar, and
+ * Open-Meteo Air Quality & Pollen in parallel, assembling the complete WeatherViewModel.
  */
 export async function fetchCompleteWeather(
   location: SavedLocation,
   signal?: AbortSignal
 ): Promise<WeatherViewModel> {
-  const [openMeteoRes, radarRes] = await Promise.all([
+  const [openMeteoRes, radarRes, airQualityRes] = await Promise.all([
     fetchOpenMeteoMultiModel(location.lat, location.lon, signal),
     verifyLiveRadarAtLocation(location.lat, location.lon, signal).catch(() =>
       createUnavailableRadar()
     ),
+    fetchAirQuality(location.lat, location.lon, signal).catch(() => null),
   ]);
 
-  return buildWeatherViewModel(location, openMeteoRes, radarRes);
+  return buildWeatherViewModel(location, openMeteoRes, radarRes, airQualityRes);
 }

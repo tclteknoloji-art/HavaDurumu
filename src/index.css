@@ -1568,3 +1568,342 @@ textarea {
   font-size: 0.92rem;
   cursor: pointer;
 }
+
+/* Pull-to-Refresh Indicator */
+.ptr-indicator {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  overflow: hidden;
+  transition: height 120ms ease;
+}
+
+/* Favorite City Swipe Dots */
+.city-dots-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-top: -4px;
+}
+
+.city-dot-btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.city-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.34);
+  transition: width 180ms ease, background 180ms ease;
+}
+
+.city-dot-btn.is-active .city-dot {
+  width: 18px;
+  background: #ffffff;
+}
+
+/* Air Quality & Pollen Card */
+.aqi-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.aqi-tone-good,
+.aqi-tone-fair {
+  background: var(--badge-dry-bg);
+  color: var(--badge-dry-text);
+}
+
+.aqi-tone-moderate {
+  background: var(--badge-warn-bg);
+  color: var(--badge-warn-text);
+}
+
+.aqi-tone-poor,
+.aqi-tone-very_poor {
+  background: rgba(153, 27, 27, 0.56);
+  color: var(--badge-danger-text);
+}
+
+.aqi-scale-wrap {
+  margin-bottom: 10px;
+}
+
+.aqi-scale-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4ade80 0%, #a3e635 28%, #facc15 55%, #fb923c 76%, #f87171 100%);
+  margin-bottom: 5px;
+}
+
+.aqi-scale-marker {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #0b1120;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.aqi-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.aqi-advice {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+}
+
+.aqi-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.aqi-tile {
+  background: var(--surface-subtle);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: var(--radius-inner);
+  padding: 9px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aqi-tile-label {
+  font-size: 0.69rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.aqi-tile-val {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.aqi-tile-unit {
+  font-size: 0.64rem;
+  color: var(--text-muted);
+}
+
+.pollen-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-inner);
+  background: rgba(5, 14, 30, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.pollen-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.83rem;
+  margin-bottom: 5px;
+}
+
+.pollen-summary {
+  margin: 0;
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+}
+
+.pollen-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.pollen-chip {
+  font-size: 0.73rem;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+}
+
+/* Smart Daily Activities Card */
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.activity-tile {
+  background: var(--surface-subtle);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-inner);
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.activity-top {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.activity-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.activity-verdict {
+  align-self: flex-start;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.activity-verdict.tone-great {
+  background: var(--badge-dry-bg);
+  color: var(--badge-dry-text);
+}
+
+.activity-verdict.tone-caution {
+  background: var(--badge-warn-bg);
+  color: var(--badge-warn-text);
+}
+
+.activity-verdict.tone-avoid {
+  background: rgba(153, 27, 27, 0.56);
+  color: var(--badge-danger-text);
+}
+
+.activity-detail {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.38;
+  color: var(--text-secondary);
+}
+
+/* Compact Bottom Platform Shortcut & Lock Screen Widget Links */
+.footer-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.footer-shortcut-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 20, 40, 0.44);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .footer-shortcut-btn:hover {
+    background: rgba(10, 20, 40, 0.65);
+    color: var(--text-primary);
+  }
+}
+
+/* Install & Widget Sheet Internals */
+.sheet-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.sheet-tab-btn {
+  min-height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.sheet-tab-btn.is-active {
+  background: rgba(125, 211, 252, 0.2);
+  color: var(--text-primary);
+}
+
+.guide-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+.guide-steps strong {
+  color: var(--text-primary);
+}
+
+.widget-box {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(125, 211, 252, 0.28);
+}
+
+.widget-box-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}

@@ -1,28 +1,67 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0F4C81" />
-      <stop offset="55%" stop-color="#1B6CA8" />
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B2246" />
+      <stop offset="52%" stop-color="#0F4C81" />
       <stop offset="100%" stop-color="#145374" />
     </linearGradient>
-    <radialGradient id="sun" cx="45%" cy="45%" r="55%">
-      <stop offset="0%" stop-color="#FEF08A" />
-      <stop offset="70%" stop-color="#FACC15" />
+    <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.95" />
+      <stop offset="55%" stop-color="#FACC15" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="sunCore" cx="40%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#FEF9C3" />
+      <stop offset="65%" stop-color="#FDE047" />
       <stop offset="100%" stop-color="#F59E0B" />
     </radialGradient>
     <linearGradient id="cloud" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF" />
       <stop offset="100%" stop-color="#DBEAFE" />
     </linearGradient>
+    <linearGradient id="gemTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE" />
+      <stop offset="100%" stop-color="#7DD3FC" />
+    </linearGradient>
+    <linearGradient id="gemBot" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
   </defs>
-  <rect width="512" height="512" fill="url(#bg)" />
-  <circle cx="322" cy="186" r="78" fill="url(#sun)" />
+
+  <!-- Full-bleed opaque atmospheric sky background -->
+  <rect width="512" height="512" fill="url(#sky)" />
+
+  <!-- Subtle radial warmth behind sun -->
+  <circle cx="328" cy="170" r="118" fill="url(#sunGlow)" opacity="0.4" />
+  <circle cx="328" cy="170" r="70" fill="url(#sunCore)" />
+
+  <!-- Crisp atmospheric cloud -->
   <path
-    d="M168 350h186c40 0 72-30 72-68 0-35-27-64-62-67-11-44-51-77-99-77-56 0-102 45-102 101 0 3 0 6 1 9-31 6-54 33-54 66 0 20 11 36 58 36z"
+    d="M164 314h188c38 0 68-29 68-65 0-34-26-62-60-65-10-42-49-74-95-74-54 0-98 43-98 97 0 3 0 6 1 9-30 6-52 32-52 63 0 19 10 35 48 35z"
     fill="url(#cloud)"
   />
-  <circle cx="152" cy="382" r="14" fill="#86EFAC" />
-  <path d="M145 382l5 5 10-10" fill="none" stroke="#0B1120" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-  <rect x="180" y="374" width="180" height="16" rx="8" fill="rgba(255,255,255,0.28)" />
-  <rect x="180" y="374" width="118" height="16" rx="8" fill="#7DD3FC" />
+
+  <!-- Faceted Cevahir Diamond Emblem + Brand Signature -->
+  <g transform="translate(256, 392)">
+    <!-- Soft pill backdrop -->
+    <rect x="-152" y="-34" width="304" height="68" rx="34" fill="rgba(7, 24, 48, 0.62)" stroke="rgba(125, 211, 252, 0.42)" stroke-width="2.5" />
+    <!-- Faceted Diamond Gem -->
+    <g transform="translate(-122, -18)">
+      <polygon points="18,0 36,13 18,36 0,13" fill="url(#gemBot)" stroke="#E0F2FE" stroke-width="2.2" stroke-linejoin="round" />
+      <polygon points="18,0 36,13 0,13" fill="url(#gemTop)" />
+      <polyline points="8.5,13 18,0 27.5,13 18,36 8.5,13" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.6" />
+    </g>
+    <!-- Brand Name -->
+    <text
+      x="28"
+      y="9"
+      text-anchor="middle"
+      font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif"
+      font-size="25"
+      font-weight="700"
+      letter-spacing="4"
+      fill="#F8FAFC"
+    >CEVAHİR</text>
+  </g>
 </svg>
