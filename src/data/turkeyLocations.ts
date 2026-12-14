@@ -160,6 +160,37 @@ export const TURKEY_LOCATIONS: readonly SavedLocation[] = [
   { id: 'tr-79-kilis', name: 'Kilis', province: 'Kilis', country: 'Türkiye', lat: 36.7184, lon: 37.1212 },
   { id: 'tr-80-osmaniye', name: 'Osmaniye', province: 'Osmaniye', country: 'Türkiye', lat: 37.0742, lon: 36.2478 },
   { id: 'tr-81-duzce', name: 'Düzce', province: 'Düzce', country: 'Türkiye', lat: 40.8438, lon: 31.1565 },
+
+  // Ek Yoğun Nüfuslu / Popüler Büyükşehir İlçeleri
+  { id: 'tr-ank-mamak', name: 'Mamak', province: 'Ankara', country: 'Türkiye', lat: 39.9278, lon: 32.9183 },
+  { id: 'tr-ank-altindag', name: 'Altındağ', province: 'Ankara', country: 'Türkiye', lat: 39.9506, lon: 32.8758 },
+  { id: 'tr-ank-sincan', name: 'Sincan', province: 'Ankara', country: 'Türkiye', lat: 39.9742, lon: 32.5819 },
+  { id: 'tr-ank-golbasi', name: 'Gölbaşı', province: 'Ankara', country: 'Türkiye', lat: 39.7908, lon: 32.8058 },
+  { id: 'tr-ank-polatli', name: 'Polatlı', province: 'Ankara', country: 'Türkiye', lat: 39.5842, lon: 32.1472 },
+  { id: 'tr-izm-buca', name: 'Buca', province: 'İzmir', country: 'Türkiye', lat: 38.3883, lon: 27.1753 },
+  { id: 'tr-izm-cigli', name: 'Çiğli', province: 'İzmir', country: 'Türkiye', lat: 38.4961, lon: 27.0581 },
+  { id: 'tr-izm-gaziemir', name: 'Gaziemir', province: 'İzmir', country: 'Türkiye', lat: 38.3208, lon: 27.1292 },
+  { id: 'tr-izm-urla', name: 'Urla', province: 'İzmir', country: 'Türkiye', lat: 38.3228, lon: 26.7647 },
+  { id: 'tr-tek-corlu', name: 'Çorlu', province: 'Tekirdağ', country: 'Türkiye', lat: 41.1592, lon: 27.8003 },
+  { id: 'tr-tek-cerkezkoy', name: 'Çerkezköy', province: 'Tekirdağ', country: 'Türkiye', lat: 41.2856, lon: 28.0003 },
+  { id: 'tr-kir-luleburgaz', name: 'Lüleburgaz', province: 'Kırklareli', country: 'Türkiye', lat: 41.4056, lon: 27.3592 },
+  { id: 'tr-bur-inegol', name: 'İnegöl', province: 'Bursa', country: 'Türkiye', lat: 40.0781, lon: 29.5133 },
+  { id: 'tr-bur-yildirim', name: 'Yıldırım', province: 'Bursa', country: 'Türkiye', lat: 40.1869, lon: 29.1072 },
+  { id: 'tr-bal-bandirma', name: 'Bandırma', province: 'Balıkesir', country: 'Türkiye', lat: 40.3522, lon: 27.9767 },
+  { id: 'tr-bal-edremit', name: 'Edremit', province: 'Balıkesir', country: 'Türkiye', lat: 39.5961, lon: 27.0244 },
+  { id: 'tr-bal-ayvalik', name: 'Ayvalık', province: 'Balıkesir', country: 'Türkiye', lat: 39.3192, lon: 26.6933 },
+  { id: 'tr-ayd-kusadasi', name: 'Kuşadası', province: 'Aydın', country: 'Türkiye', lat: 37.8579, lon: 27.261 },
+  { id: 'tr-ayd-didim', name: 'Didim', province: 'Aydın', country: 'Türkiye', lat: 37.3756, lon: 27.2678 },
+  { id: 'tr-ant-manavgat', name: 'Manavgat', province: 'Antalya', country: 'Türkiye', lat: 36.7867, lon: 31.4431 },
+  { id: 'tr-ant-kemer', name: 'Kemer', province: 'Antalya', country: 'Türkiye', lat: 36.5978, lon: 30.5606 },
+  { id: 'tr-ant-kas', name: 'Kaş', province: 'Antalya', country: 'Türkiye', lat: 36.2018, lon: 29.6377 },
+  { id: 'tr-mer-tarsus', name: 'Tarsus', province: 'Mersin', country: 'Türkiye', lat: 36.9165, lon: 34.8952 },
+  { id: 'tr-hat-iskenderun', name: 'İskenderun', province: 'Hatay', country: 'Türkiye', lat: 36.5872, lon: 36.1735 },
+  { id: 'tr-koc-darica', name: 'Darıca', province: 'Kocaeli', country: 'Türkiye', lat: 40.7697, lon: 29.3753 },
+  { id: 'tr-koc-korfez', name: 'Körfez', province: 'Kocaeli', country: 'Türkiye', lat: 40.7764, lon: 29.7364 },
+  { id: 'tr-koc-golcuk', name: 'Gölcük', province: 'Kocaeli', country: 'Türkiye', lat: 40.7167, lon: 29.8194 },
+  { id: 'tr-sak-sapanca', name: 'Sapanca', province: 'Sakarya', country: 'Türkiye', lat: 40.6914, lon: 30.2675 },
+  { id: 'tr-nev-urgup', name: 'Ürgüp', province: 'Nevşehir', country: 'Türkiye', lat: 38.6306, lon: 34.9125 },
 ];
 
 export const QUICK_PICK_IDS = [
@@ -171,12 +202,41 @@ export const QUICK_PICK_IDS = [
   'tr-izm-konak',
 ] as const;
 
+/** Common Turkish district abbreviations, spaced spellings, and well-known semtler */
+const LOCATION_ALIASES: Record<string, readonly string[]> = {
+  'tr-ist-gaziosmanpasa': ['gop', 'gazi osman pasa', 'gazi osmanpasa', 'kucukkoy'],
+  'tr-ist-eyupsultan': ['eyup', 'eyup sultan', 'gokturk', 'kemerburgaz'],
+  'tr-ist-kucukcekmece': ['kucuk cekmece', 'kcekmece', 'halkali', 'sefakoy', 'atakent'],
+  'tr-ist-buyukcekmece': ['buyuk cekmece', 'bcekmece', 'mimaroba', 'mimarsinan'],
+  'tr-ist-beylikduzu': ['beylik duzu', 'bduzu', 'yakuplu', 'gurpinar'],
+  'tr-ist-basaksehir': ['basak sehir', 'bahcesehir', 'kayasehir'],
+  'tr-ist-bakirkoy': ['florya', 'atakoy', 'yesilkoy', 'yesilyurt'],
+  'tr-ist-beyoglu': ['taksim', 'karakoy', 'cihangir', 'galata'],
+  'tr-ist-sisli': ['mecidiyekoy', 'nisantasi', 'osmanbey', 'bomonti'],
+  'tr-ist-besiktas': ['levent', 'etiler', 'ortakoy', 'bebek', 'arnavutkoy sahil'],
+  'tr-ist-kadikoy': ['moda', 'bostanci', 'suadiye', 'caddebostan', 'fenerbahce', 'goztepe', 'acibadem'],
+  'tr-ist-sariyer': ['maslak', 'istinye', 'tarabya', 'yenikoy', 'zekeriyakoy'],
+  'tr-ist-uskudar': ['cengelkoy', 'beylerbeyi', 'altunizade', 'kuzguncuk'],
+  'tr-ist-bahcelievler': ['sirinevler', 'yenibosna', 'yayla'],
+  'tr-ist-fatih': ['eminonu', 'sultanahmet', 'aksaray istanbul', 'balat'],
+  'tr-ist-avcilar': ['ambarli', 'cihangir avcilar', 'denizkoskler', 'firuzkoy'],
+  'tr-ist-pendik': ['kurtkoy', 'sabiha gokcen'],
+  'tr-ank-cankaya': ['kizilay', 'tunali', 'bahcelievler ankara', 'oran', 'cayyolu'],
+  'tr-izm-konak': ['alsancak', 'goztepe izmir', 'guzelyali'],
+  'tr-03-afyonkarahisar': ['afyon'],
+  'tr-27-gaziantep': ['antep'],
+  'tr-46-kahramanmaras': ['maras', 'kahraman maras'],
+  'tr-63-sanliurfa': ['urfa', 'sanli urfa'],
+};
+
 /**
- * Folds Turkish diacritics to ASCII lowercase so "avcilar" matches "Avcılar",
- * "kadikoy" matches "Kadıköy", "sisli" matches "Şişli", and "istanbul" matches "İstanbul".
+ * Normalizes Turkish text & iOS NFKD decomposed Unicode (e.g. I + \u0307, s + \u0327)
+ * to clean lowercase ASCII with collapsed single spaces and stripped punctuation.
  */
 export function normalizeTurkish(input: string): string {
   return input
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[İI]/g, 'i')
     .replace(/ı/g, 'i')
     .replace(/[Ğğ]/g, 'g')
@@ -185,35 +245,81 @@ export function normalizeTurkish(input: string): string {
     .replace(/[Öö]/g, 'o')
     .replace(/[Üü]/g, 'u')
     .toLowerCase()
+    .replace(/[,/\\\-_.]+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
-export function searchLocalTurkishLocations(query: string, limit = 10): SavedLocation[] {
+export function searchLocalTurkishLocations(query: string, limit = 12): SavedLocation[] {
   const norm = normalizeTurkish(query);
   if (!norm) return [];
+
+  const normCompact = norm.replace(/\s+/g, '');
+  const tokens = norm.split(' ').filter(Boolean);
+
+  // If the user typed a province name (e.g. "İstanbul"), allow browsing all its districts!
+  const effectiveLimit =
+    tokens.length === 1 && norm.length >= 4
+      ? Math.max(limit, 40)
+      : limit;
 
   const scored: Array<{ loc: SavedLocation; score: number }> = [];
 
   for (const loc of TURKEY_LOCATIONS) {
     const nameNorm = normalizeTurkish(loc.name);
     const provNorm = normalizeTurkish(loc.province);
-    const fullNorm = `${nameNorm} ${provNorm}`;
+    const nameCompact = nameNorm.replace(/\s+/g, '');
+    const fullBoth = `${nameNorm} ${provNorm} ${provNorm} ${nameNorm}`;
+    const fullCompact = `${nameCompact}${provNorm.replace(/\s+/g, '')}`;
+    const aliases = LOCATION_ALIASES[loc.id] ?? [];
 
     let score = 0;
-    if (nameNorm === norm) score = 100;
-    else if (nameNorm.startsWith(norm)) score = 80;
-    else if (fullNorm.startsWith(norm)) score = 65;
-    else if (nameNorm.includes(norm)) score = 50;
-    else if (provNorm.startsWith(norm)) score = 40;
-    else if (fullNorm.includes(norm)) score = 25;
+
+    if (nameNorm === norm || nameCompact === normCompact) {
+      score = 110;
+    } else if (aliases.some((a) => a === norm || a.replace(/\s+/g, '') === normCompact)) {
+      score = 102;
+    } else if (nameNorm.startsWith(norm) || nameCompact.startsWith(normCompact)) {
+      score = 88;
+    } else if (
+      tokens.length >= 2 &&
+      tokens.every(
+        (t) =>
+          nameNorm.includes(t) ||
+          provNorm.includes(t) ||
+          aliases.some((a) => a.includes(t))
+      )
+    ) {
+      // Handles "İstanbul Gaziosmanpaşa", "Gaziosmanpaşa İstanbul", "İstanbul, GOP", etc.
+      const matchesDistrict = tokens.some(
+        (t) => nameNorm.includes(t) || aliases.some((a) => a.includes(t))
+      );
+      score = matchesDistrict ? 96 : 60;
+    } else if (
+      normCompact.length >= 4 &&
+      (nameCompact.includes(normCompact) || fullCompact.includes(normCompact))
+    ) {
+      // Handles "gazi osman pasa" -> "gaziosmanpasa"
+      score = 84;
+    } else if (aliases.some((a) => a.startsWith(norm) || a.includes(norm))) {
+      score = 76;
+    } else if (nameNorm.includes(norm)) {
+      score = 62;
+    } else if (provNorm === norm) {
+      // Exact province search (e.g., "istanbul") shows the province + all its districts cleanly
+      score = nameNorm === provNorm ? 90 : 48;
+    } else if (provNorm.startsWith(norm)) {
+      score = 42;
+    } else if (fullBoth.includes(norm)) {
+      score = 30;
+    }
 
     if (score > 0) {
-      // Slightly boost Istanbul districts when searching e.g. "avcilar" or "istanbul"
-      if (loc.id === DEFAULT_LOCATION.id) score += 2;
+      if (loc.id === DEFAULT_LOCATION.id && score < 100) score += 1;
       scored.push({ loc, score });
     }
   }
 
   scored.sort((a, b) => b.score - a.score || a.loc.name.localeCompare(b.loc.name, 'tr'));
-  return scored.slice(0, limit).map((s) => s.loc);
+  return scored.slice(0, effectiveLimit).map((s) => s.loc);
 }

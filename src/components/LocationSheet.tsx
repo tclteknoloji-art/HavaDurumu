@@ -62,10 +62,10 @@ export function LocationSheet({
       return;
     }
 
-    const instantLocal = searchLocalTurkishLocations(trimmed, 8);
+    const instantLocal = searchLocalTurkishLocations(trimmed, 12);
     setResults(instantLocal);
 
-    if (trimmed.length < 3 || instantLocal.length >= 5) {
+    if (trimmed.length < 3 || instantLocal.length >= 6) {
       setSearching(false);
       return;
     }

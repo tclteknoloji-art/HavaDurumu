@@ -65,10 +65,22 @@ export function findNearestEmbeddedTurkishLocation(lat: number, lon: number): Sa
   return best;
 }
 
+interface OpenMeteoGeoResult {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  admin1?: string;
+  admin2?: string;
+  country?: string;
+  country_code?: string;
+}
+
 /**
- * Hybrid Turkish search:
- * 1. Instant 0ms local search across 39 Istanbul districts + major TR districts + 81 provinces
- * 2. Remote Nominatim search for neighborhoods / smaller districts / international places
+ * Hybrid Turkish + International search:
+ * 1. Instant 0ms local search across 39 Istanbul districts + 81 provinces + major TR districts & aliases
+ * 2. Remote Nominatim search for neighborhoods / smaller Turkish districts
+ * 3. Open-Meteo Geocoding fallback if Nominatim fails/throttles or for international cities
  */
 export async function searchLocationsHybrid(
   query: string,
@@ -77,10 +89,12 @@ export async function searchLocationsHybrid(
   const trimmed = query.trim();
   if (!trimmed) return [];
 
-  const localMatches = searchLocalTurkishLocations(trimmed, 8);
-  if (trimmed.length < 3 || localMatches.length >= 5) {
+  const localMatches = searchLocalTurkishLocations(trimmed, 12);
+  if (trimmed.length < 3 || localMatches.length >= 6) {
     return localMatches;
   }
+
+  const remote: SavedLocation[] = [];
 
   try {
     const url = new URL('https://nominatim.openstreetmap.org/search');
@@ -92,52 +106,77 @@ export async function searchLocationsHybrid(
     url.searchParams.set('limit', '6');
 
     const res = await fetch(url.toString(), { signal });
-    if (!res.ok) return localMatches;
+    if (res.ok) {
+      const items = (await res.json()) as NominatimItem[];
+      for (const item of items) {
+        if (item.addresstype && !VALID_SETTLEMENT_TYPES.has(item.addresstype)) {
+          continue;
+        }
+        const lat = Number(item.lat);
+        const lon = Number(item.lon);
+        if (Number.isNaN(lat) || Number.isNaN(lon)) continue;
 
-    const items = (await res.json()) as NominatimItem[];
-    const remote: SavedLocation[] = [];
+        const addr = item.address ?? {};
+        const name =
+          addr.town ??
+          addr.city_district ??
+          addr.district ??
+          addr.municipality ??
+          addr.suburb ??
+          addr.city ??
+          item.name ??
+          trimmed;
+        const province = addr.province ?? addr.city ?? addr.state ?? 'Türkiye';
 
-    for (const item of items) {
-      if (item.addresstype && !VALID_SETTLEMENT_TYPES.has(item.addresstype)) {
-        continue;
+        const duplicate = [...localMatches, ...remote].some(
+          (existing) => haversineKm(existing.lat, existing.lon, lat, lon) < 3.5
+        );
+        if (duplicate) continue;
+
+        remote.push({
+          id: `nom-${item.place_id}`,
+          name,
+          province,
+          neighborhood: addr.suburb && addr.suburb !== name ? addr.suburb : undefined,
+          country: addr.country ?? 'Türkiye',
+          lat,
+          lon,
+        });
       }
-      const lat = Number(item.lat);
-      const lon = Number(item.lon);
-      if (Number.isNaN(lat) || Number.isNaN(lon)) continue;
-
-      const addr = item.address ?? {};
-      const name =
-        addr.town ??
-        addr.city_district ??
-        addr.district ??
-        addr.municipality ??
-        addr.suburb ??
-        addr.city ??
-        item.name ??
-        trimmed;
-      const province = addr.province ?? addr.city ?? addr.state ?? 'Türkiye';
-
-      // Deduplicate against local matches within ~4 km
-      const duplicate = [...localMatches, ...remote].some(
-        (existing) => haversineKm(existing.lat, existing.lon, lat, lon) < 4
-      );
-      if (duplicate) continue;
-
-      remote.push({
-        id: `nom-${item.place_id}`,
-        name,
-        province,
-        neighborhood: addr.suburb && addr.suburb !== name ? addr.suburb : undefined,
-        country: addr.country ?? 'Türkiye',
-        lat,
-        lon,
-      });
     }
-
-    return [...localMatches, ...remote].slice(0, 10);
   } catch {
-    return localMatches;
+    // Fall through to Open-Meteo fallback
   }
+
+  // Fallback to Open-Meteo Geocoding if Nominatim returned nothing (throttled/offline/international)
+  if (localMatches.length === 0 && remote.length === 0) {
+    try {
+      const omUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
+      omUrl.searchParams.set('name', trimmed);
+      omUrl.searchParams.set('count', '6');
+      omUrl.searchParams.set('language', 'tr');
+      omUrl.searchParams.set('format', 'json');
+
+      const omRes = await fetch(omUrl.toString(), { signal });
+      if (omRes.ok) {
+        const json = (await omRes.json()) as { results?: OpenMeteoGeoResult[] };
+        for (const r of json.results ?? []) {
+          remote.push({
+            id: `om-${r.id}`,
+            name: r.name,
+            province: r.admin1 ?? r.country ?? '',
+            country: r.country ?? '',
+            lat: r.latitude,
+            lon: r.longitude,
+          });
+        }
+      }
+    } catch {
+      // offline
+    }
+  }
+
+  return [...localMatches, ...remote].slice(0, 15);
 }
 
 /**

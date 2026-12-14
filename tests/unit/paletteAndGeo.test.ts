@@ -39,4 +39,28 @@ describe('Turkish Diacritic-Tolerant District Catalog', () => {
     expect(searchLocalTurkishLocations('besiktas')[0]?.name).toBe('Beşiktaş');
     expect(searchLocalTurkishLocations('sisli')[0]?.name).toBe('Şişli');
   });
+
+  it('finds İstanbul Gaziosmanpaşa across all natural user query variations', () => {
+    expect(searchLocalTurkishLocations('Gaziosmanpaşa')[0]?.name).toBe('Gaziosmanpaşa');
+    expect(searchLocalTurkishLocations('İstanbul Gaziosmanpaşa')[0]?.name).toBe('Gaziosmanpaşa');
+    expect(searchLocalTurkishLocations('İstanbul, Gaziosmanpaşa')[0]?.name).toBe('Gaziosmanpaşa');
+    expect(searchLocalTurkishLocations('Gazi Osman Paşa')[0]?.name).toBe('Gaziosmanpaşa');
+    expect(searchLocalTurkishLocations('GOP')[0]?.name).toBe('Gaziosmanpaşa');
+    // iOS NFD decomposed Turkish characters (I + combining dot, s + cedilla)
+    expect(searchLocalTurkishLocations('I\u0307stanbul Gaziosmanpas\u0327a')[0]?.name).toBe(
+      'Gaziosmanpaşa'
+    );
+    // Searching "İstanbul" includes Gaziosmanpaşa among all 39 Istanbul districts
+    const istanbulList = searchLocalTurkishLocations('İstanbul');
+    expect(istanbulList.some((l) => l.name === 'Gaziosmanpaşa')).toBe(true);
+    expect(istanbulList.length).toBeGreaterThanOrEqual(39);
+  });
+
+  it('supports spaced compound districts and popular semt aliases', () => {
+    expect(searchLocalTurkishLocations('kucuk cekmece')[0]?.name).toBe('Küçükçekmece');
+    expect(searchLocalTurkishLocations('buyuk cekmece')[0]?.name).toBe('Büyükçekmece');
+    expect(searchLocalTurkishLocations('eyup')[0]?.name).toBe('Eyüpsultan');
+    expect(searchLocalTurkishLocations('bahcesehir')[0]?.name).toBe('Başakşehir');
+    expect(searchLocalTurkishLocations('taksim')[0]?.name).toBe('Beyoğlu');
+  });
 });
