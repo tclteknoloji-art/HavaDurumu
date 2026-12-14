@@ -2,6 +2,7 @@ import type {
   AirQualityData,
   CurrentConditions,
   DailyForecastItem,
+  DayPartSummary,
   HourlyForecastItem,
   RadarVerification,
   SavedLocation,
@@ -217,10 +218,8 @@ export function buildWeatherViewModel(
     sunsetLabel,
   };
 
-  // 4. Build 24-Hour Timeline with calibrated rain & Outdoor Feels-Like per hour
-  const hourlyForecast: HourlyForecastItem[] = [];
-  const endHour = Math.min(hourlyTimes.length, currentHourIndex + 24);
-  for (let i = currentHourIndex; i < endHour; i++) {
+  // 4. Build Full 7-Day Hourly Items (single pass over already-fetched 168h array — zero extra API calls!)
+  const allHourlyItems: HourlyForecastItem[] = hourlyTimes.map((isoTime, i) => {
     const isNow = i === currentHourIndex;
     const hT = hTemp[i] ?? airTempC;
     const hR = hRh[i] ?? humidityPct;
@@ -245,7 +244,6 @@ export function buildWeatherViewModel(
     });
 
     const calPrecip = computeCalibratedHourPrecip(i, modelSeries);
-    // Keep hour-0 consistent with verified Rain Truth status; future hours suppress trace <0.2mm
     const hourRainStatus = isNow
       ? rain.status
       : calPrecip.medianMm >= 0.25 && calPrecip.probPct >= 35
@@ -256,9 +254,9 @@ export function buildWeatherViewModel(
 
     const desc = describeWmoCode(hCode, hDay, hC, hourRainStatus);
 
-    hourlyForecast.push({
-      isoTime: hourlyTimes[i],
-      hourLabel: isNow ? 'Şimdi' : extractTimeHHMM(hourlyTimes[i]),
+    return {
+      isoTime,
+      hourLabel: isNow ? 'Şimdi' : extractTimeHHMM(isoTime),
       isNow,
       isDay: hDay,
       airTempC: round1(hT),
@@ -274,10 +272,19 @@ export function buildWeatherViewModel(
       windDirDeg: Math.round(hDir),
       icon: desc.icon,
       conditionTr: desc.labelTr,
-    });
-  }
+    };
+  });
 
-  // 5. Build 7-Day Forecast with honest daytime icons (never hijacked by 2am trace showers)
+  // Next 24 hours rolling strip (for RainTruthCard 12h chart & backward compatibility)
+  const hourlyForecast: HourlyForecastItem[] = allHourlyItems.slice(
+    currentHourIndex,
+    Math.min(allHourlyItems.length, currentHourIndex + 24)
+  );
+
+  // Per-day hourly slices for Bugün / Yarın / 3. Gün..7. Gün tabs
+  const hourlyByDay: Record<string, HourlyForecastItem[]> = {};
+
+  // 5. Build 7-Day Forecast with honest daytime icons, Sabah/Öğle/Akşam/Gece parts & day plan summary
   const dailyForecast: DailyForecastItem[] = dailyTimes.slice(0, 7).map((isoDate, dayIdx) => {
     const dayIndices: number[] = [];
     const daytimeIndices: number[] = [];
@@ -295,15 +302,25 @@ export function buildWeatherViewModel(
       }
     }
 
+    const fullDayHours = dayIndices.map((idx) => allHourlyItems[idx]);
+    if (dayIdx === 0) {
+      const remainingToday = dayIndices
+        .filter((idx) => idx >= currentHourIndex)
+        .map((idx) => allHourlyItems[idx]);
+      hourlyByDay[isoDate] = remainingToday.length >= 4 ? remainingToday : hourlyForecast.slice(0, 12);
+    } else {
+      hourlyByDay[isoDate] = fullDayHours;
+    }
+
     let daytimePrecipSum = 0;
     let daytimeMaxProb = 0;
     let daytimeAvgCloud = 45;
     if (daytimeIndices.length > 0) {
       let cloudAcc = 0;
       for (const idx of daytimeIndices) {
-        const cp = computeCalibratedHourPrecip(idx, modelSeries);
-        daytimePrecipSum += cp.medianMm;
-        if (cp.probPct > daytimeMaxProb) daytimeMaxProb = cp.probPct;
+        const item = allHourlyItems[idx];
+        daytimePrecipSum += item.precipMm;
+        if (item.precipProbPct > daytimeMaxProb) daytimeMaxProb = item.precipProbPct;
         cloudAcc += hCloud[idx] ?? 50;
       }
       daytimeAvgCloud = cloudAcc / daytimeIndices.length;
@@ -312,9 +329,9 @@ export function buildWeatherViewModel(
     let nightPrecipSum = 0;
     let nightMaxProb = 0;
     for (const idx of nightIndices) {
-      const cp = computeCalibratedHourPrecip(idx, modelSeries);
-      nightPrecipSum += cp.medianMm;
-      if (cp.probPct > nightMaxProb) nightMaxProb = cp.probPct;
+      const item = allHourlyItems[idx];
+      nightPrecipSum += item.precipMm;
+      if (item.precipProbPct > nightMaxProb) nightMaxProb = item.precipProbPct;
     }
 
     const totalPrecip = round1(dPrecipSum[dayIdx] ?? daytimePrecipSum + nightPrecipSum);
@@ -322,8 +339,6 @@ export function buildWeatherViewModel(
       Math.max(dPrecipProb[dayIdx] ?? 0, daytimeMaxProb, nightMaxProb)
     );
 
-    // Honest daytime icon: if daytime is essentially dry (<0.4 mm & <35% prob),
-    // don't hijack the day's icon because of a minor overnight shower!
     const daytimeIsDry = daytimeIndices.length > 0 && daytimePrecipSum < 0.4 && daytimeMaxProb < 35;
     const rawDayWmo = dWmo[dayIdx] ?? 2;
     const describedDay = describeWmoCode(
@@ -338,28 +353,57 @@ export function buildWeatherViewModel(
         ? `Gündüz kuru · gece kısa süreli yağış riski (%${Math.round(nightMaxProb)})`
         : null;
 
-    // Compute realistic daily feels-like min/max from hourly Steadman engine when available
     let flMin = round1(dAppMin[dayIdx] ?? (dTempMin[dayIdx] ?? airTempC) - 2);
     let flMax = round1(dAppMax[dayIdx] ?? dTempMax[dayIdx] ?? airTempC);
-    if (dayIndices.length > 0) {
-      const flValues = dayIndices.map((idx) =>
-        computeOutdoorFeelsLike({
-          airTempC: hTemp[idx] ?? airTempC,
-          humidityPct: hRh[idx] ?? humidityPct,
-          windKmh: hWind[idx] ?? windKmh,
-          gustKmh: hGust[idx] ?? hWind[idx] ?? windKmh,
-          directRadiationWm2: hDirect[idx] ?? 0,
-          diffuseRadiationWm2: hDiffuse[idx] ?? 0,
-          isDay: (hIsDay[idx] ?? 1) === 1,
-        }).outdoorC
-      );
+    if (fullDayHours.length > 0) {
+      const flValues = fullDayHours.map((h) => h.feelsLikeC);
       flMin = round1(Math.min(...flValues));
       flMax = round1(Math.max(...flValues));
     }
 
+    // Build 4 crisp day parts (Sabah 08:00, Öğle 13:00, Akşam 19:00, Gece 23:00)
+    const pickHour = (targetHr: number): HourlyForecastItem | undefined =>
+      fullDayHours.find((h) => Number(h.isoTime.slice(11, 13)) === targetHr) ??
+      fullDayHours[Math.min(fullDayHours.length - 1, Math.max(0, targetHr))];
+
+    const partDefs: Array<{ key: DayPartSummary['key']; labelTr: string; hr: number }> = [
+      { key: 'morning', labelTr: 'Sabah', hr: 8 },
+      { key: 'noon', labelTr: 'Öğle', hr: 13 },
+      { key: 'evening', labelTr: 'Akşam', hr: 19 },
+      { key: 'night', labelTr: 'Gece', hr: 23 },
+    ];
+    const dayParts: DayPartSummary[] = partDefs
+      .map((def) => {
+        const item = pickHour(def.hr);
+        if (!item) return null;
+        return {
+          key: def.key,
+          labelTr: def.labelTr,
+          feelsLikeC: item.feelsLikeC,
+          airTempC: item.airTempC,
+          precipProbPct: item.precipProbPct,
+          icon: item.icon,
+        };
+      })
+      .filter((x): x is DayPartSummary => Boolean(x));
+
+    // Build natural 1-sentence Turkish plan summary for Bugün / Yarın / future days
+    const dayLabel = formatTurkishDayLabel(isoDate, dayIdx);
+    const planSummaryTr = buildDayPlanSummaryTr({
+      dayLabel,
+      isToday: dayIdx === 0,
+      hours: hourlyByDay[isoDate],
+      dayParts,
+      flMin,
+      flMax,
+      daytimeIsDry,
+      daytimeMaxProb,
+      windMaxKmh: Math.round(dWindMax[dayIdx] ?? windKmh),
+    });
+
     return {
       isoDate,
-      dayLabel: formatTurkishDayLabel(isoDate, dayIdx),
+      dayLabel,
       isToday: dayIdx === 0,
       minTempC: round1(dTempMin[dayIdx] ?? todayLowC),
       maxTempC: round1(dTempMax[dayIdx] ?? todayHighC),
@@ -376,6 +420,8 @@ export function buildWeatherViewModel(
       icon: describedDay.icon,
       conditionTr: describedDay.labelTr,
       overnightNoteTr,
+      planSummaryTr,
+      dayParts,
     };
   });
 
@@ -411,8 +457,50 @@ export function buildWeatherViewModel(
     airQuality,
     activities,
     hourly: hourlyForecast,
+    hourlyByDay,
     daily: dailyForecast,
   };
+}
+
+function buildDayPlanSummaryTr(p: {
+  dayLabel: string;
+  isToday: boolean;
+  hours: HourlyForecastItem[];
+  dayParts: DayPartSummary[];
+  flMin: number;
+  flMax: number;
+  daytimeIsDry: boolean;
+  daytimeMaxProb: number;
+  windMaxKmh: number;
+}): string {
+  const morning = p.dayParts.find((d) => d.key === 'morning');
+  const noon = p.dayParts.find((d) => d.key === 'noon');
+  const peakRainHour = p.hours.reduce<HourlyForecastItem | null>((best, h) => {
+    if (h.precipProbPct < 35 && h.precipMm < 0.25) return best;
+    if (!best || h.precipProbPct > best.precipProbPct) return h;
+    return best;
+  }, null);
+
+  const prefix = p.isToday
+    ? `Kalan saatlerde His ${Math.round(p.flMin)}°–${Math.round(p.flMax)}°`
+    : morning && noon
+      ? `Sabah çıkışta His ${Math.round(morning.feelsLikeC)}°, öğlen ${Math.round(noon.feelsLikeC)}°`
+      : `Gün boyu His ${Math.round(p.flMin)}°–${Math.round(p.flMax)}°`;
+
+  if (peakRainHour && !p.daytimeIsDry) {
+    const startHr = peakRainHour.isNow ? 'şu an' : `${peakRainHour.hourLabel} civarı`;
+    return `${prefix} · ${startHr} %${peakRainHour.precipProbPct} yağış riski — şemsiye planlayın.`;
+  }
+
+  if (p.windMaxKmh >= 32) {
+    return `${prefix} · Gün boyu kuru ama rüzgarlı (${p.windMaxKmh} km/sa) — rüzgarlık önerilir.`;
+  }
+
+  if (p.flMin <= 5) {
+    return `${prefix} · Yağışsız ama soğuk — kalın montla çıkmanız iyi olur.`;
+  }
+
+  return `${prefix} · Gün boyu kuru ve rahat — dışarı planları için uygun.`;
 }
 
 /**

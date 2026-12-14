@@ -101,15 +101,18 @@ export async function fetchOpenMeteoMultiModel(
   lon: number,
   signal?: AbortSignal
 ): Promise<OpenMeteoMultiModelResponse> {
-  const url = new URL('https://api.open-meteo.com/v1/forecast');
-  url.searchParams.set('latitude', lat.toFixed(4));
-  url.searchParams.set('longitude', lon.toFixed(4));
-  url.searchParams.set('models', MODEL_QUERY_LIST);
-  url.searchParams.set('current', CURRENT_VARS);
-  url.searchParams.set('hourly', HOURLY_VARS);
-  url.searchParams.set('daily', DAILY_VARS);
-  url.searchParams.set('timezone', 'auto');
-  url.searchParams.set('forecast_days', '7');
+  const buildUrl = (models: string) => {
+    const url = new URL('https://api.open-meteo.com/v1/forecast');
+    url.searchParams.set('latitude', lat.toFixed(4));
+    url.searchParams.set('longitude', lon.toFixed(4));
+    url.searchParams.set('models', models);
+    url.searchParams.set('current', CURRENT_VARS);
+    url.searchParams.set('hourly', HOURLY_VARS);
+    url.searchParams.set('daily', DAILY_VARS);
+    url.searchParams.set('timezone', 'auto');
+    url.searchParams.set('forecast_days', '7');
+    return url.toString();
+  };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 9000);
@@ -117,7 +120,11 @@ export async function fetchOpenMeteoMultiModel(
   signal?.addEventListener('abort', onAbort, { once: true });
 
   try {
-    const res = await fetch(url.toString(), { signal: controller.signal });
+    let res = await fetch(buildUrl(MODEL_QUERY_LIST), { signal: controller.signal });
+    if (res.status === 429) {
+      // Lightweight single-model fallback on shared NAT / rate-limited IPs
+      res = await fetch(buildUrl('best_match'), { signal: controller.signal });
+    }
     if (!res.ok) {
       throw new Error(`Open-Meteo HTTP ${res.status}`);
     }

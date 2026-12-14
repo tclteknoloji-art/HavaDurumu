@@ -1,31 +1,38 @@
 import { useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { ArrowUpRight, CalendarDays } from 'lucide-react';
 import type { DailyForecastItem } from '../types/weather';
 import { WeatherIcon } from './WeatherIcon';
 
 interface DailyForecastListProps {
   daily: DailyForecastItem[];
   currentTempC: number;
+  selectedDate: string;
+  onInspectDayHourly: (isoDate: string) => void;
 }
 
-export function DailyForecastList({ daily, currentTempC }: DailyForecastListProps) {
+export function DailyForecastList({
+  daily,
+  currentTempC,
+  selectedDate,
+  onInspectDayHourly,
+}: DailyForecastListProps) {
   const [expandedDate, setExpandedDate] = useState<string | null>(null);
 
   if (daily.length === 0) return null;
 
   const globalMin = Math.min(...daily.map((d) => d.minTempC));
   const globalMax = Math.max(...daily.map((d) => d.maxTempC));
-  const span = Math.max(1, globalMax - globalMin); // Guard against divide-by-zero NaN
+  const span = Math.max(1, globalMax - globalMin);
 
   return (
-    <section className="glass-card card-span-full" aria-labelledby="daily-heading">
+    <section className="glass-card card-span-full hud-card" aria-labelledby="daily-heading">
       <div className="card-header">
         <h2 id="daily-heading" className="card-kicker">
           <CalendarDays size={15} aria-hidden="true" />
-          7 Günlük Tahmin
+          7 Günlük (Haftalık) Tahmin
         </h2>
-        <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-          Detay için güne dokunun
+        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+          Saatlik detay için güne dokunun
         </span>
       </div>
 
@@ -41,9 +48,10 @@ export function DailyForecastList({ daily, currentTempC }: DailyForecastListProp
             Math.min(100, ((currentTempC - globalMin) / span) * 100)
           );
           const isOpen = expandedDate === day.isoDate;
+          const isActiveHourly = selectedDate === day.isoDate;
 
           return (
-            <div key={day.isoDate} className="daily-row">
+            <div key={day.isoDate} className={`daily-row ${isActiveHourly ? 'is-selected-day' : ''}`}>
               <button
                 type="button"
                 className="daily-row-btn"
@@ -76,30 +84,60 @@ export function DailyForecastList({ daily, currentTempC }: DailyForecastListProp
 
               {isOpen && (
                 <div className="daily-expand">
-                  <span>
-                    <strong>{day.conditionTr}</strong>
-                  </span>
-                  <span>
-                    Dışarıda Hissedilen: <strong>{Math.round(day.feelsLikeMinC)}°–{Math.round(day.feelsLikeMaxC)}°</strong>
-                  </span>
-                  <span>
-                    Toplam Yağış:{' '}
-                    <strong>
-                      {day.precipSumMm.toLocaleString('tr-TR', {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1,
-                      })}{' '}
-                      mm
-                    </strong>
-                  </span>
-                  <span>
-                    Rüzgar: <strong>{day.windMaxKmh} km/sa</strong> (hamle {day.gustMaxKmh})
-                  </span>
-                  {day.overnightNoteTr && (
-                    <span style={{ color: 'var(--accent-rain)', width: '100%' }}>
-                      {day.overnightNoteTr}
-                    </span>
+                  {day.dayParts && day.dayParts.length > 0 && (
+                    <div className="day-parts-grid">
+                      {day.dayParts.map((part) => (
+                        <div key={part.key} className="day-part-tile">
+                          <span className="day-part-label">{part.labelTr}</span>
+                          <WeatherIcon kind={part.icon} size={20} />
+                          <span className="day-part-temp">{Math.round(part.feelsLikeC)}°</span>
+                          <span className="day-part-sub">
+                            {part.precipProbPct >= 20 ? `%${part.precipProbPct}` : `Hava ${Math.round(part.airTempC)}°`}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   )}
+
+                  <div className="daily-expand-meta">
+                    <span>
+                      <strong>{day.conditionTr}</strong>
+                    </span>
+                    <span>
+                      Hissedilen:{' '}
+                      <strong>
+                        {Math.round(day.feelsLikeMinC)}°–{Math.round(day.feelsLikeMaxC)}°
+                      </strong>
+                    </span>
+                    <span>
+                      Yağış:{' '}
+                      <strong>
+                        {day.precipSumMm.toLocaleString('tr-TR', {
+                          minimumFractionDigits: 1,
+                          maximumFractionDigits: 1,
+                        })}{' '}
+                        mm
+                      </strong>
+                    </span>
+                    <span>
+                      Rüzgar: <strong>{day.windMaxKmh} km/sa</strong>
+                    </span>
+                  </div>
+
+                  {day.overnightNoteTr && (
+                    <div style={{ color: 'var(--accent-rain)', width: '100%' }}>
+                      {day.overnightNoteTr}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className="daily-jump-hourly-btn btn-3d"
+                    onClick={() => onInspectDayHourly(day.isoDate)}
+                  >
+                    <span>{day.dayLabel} Saatlik Tahminde Gör</span>
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </button>
                 </div>
               )}
             </div>

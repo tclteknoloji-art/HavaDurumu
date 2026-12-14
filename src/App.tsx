@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowDown,
   ChevronDown,
@@ -71,11 +71,20 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
     tab: 'install' | 'widget';
   }>({ open: false, tab: 'install' });
   const [effectPreview, setEffectPreview] = useState<EffectPreviewOverride>('auto');
+  const [selectedHourlyDate, setSelectedHourlyDate] = useState<string>('');
 
   const { weather, isLoading, isRefreshing, isOffline, error, refresh } =
     useWeather(activeLocation);
   const { status: geoStatus, errorMessage: geoError, locateUser } = useGeolocation();
   const { platform, isStandalone, canPromptNativeInstall, triggerNativeInstall } = usePwaInstall();
+
+  // Keep selectedHourlyDate anchored to valid dates for current weather payload
+  useEffect(() => {
+    if (!weather?.daily?.length) return;
+    setSelectedHourlyDate((prev) =>
+      weather.daily.some((d) => d.isoDate === prev) ? prev : weather.daily[0].isoDate
+    );
+  }, [weather?.location.id, weather?.daily]);
 
   const handleSelectLocation = useCallback((loc: SavedLocation) => {
     setActiveLocation(loc);
@@ -105,6 +114,11 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
 
   const handleJumpToRain = useCallback(() => {
     document.getElementById('rain-truth-section')?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
+  const handleInspectDayHourly = useCallback((isoDate: string) => {
+    setSelectedHourlyDate(isoDate);
+    document.getElementById('hourly-forecast-section')?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
   // Swipe between saved favorite locations
@@ -145,7 +159,11 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
         ? 'Kısayol Ekle (Android)'
         : 'Ana Ekrana Ekle';
 
+  const effectiveSelectedDate =
+    selectedHourlyDate || weather?.daily?.[0]?.isoDate || '';
+
   const themeClass = `theme-${weather?.theme ?? 'day_clear'}`;
+  const coordReadout = `${activeLocation.lat.toFixed(2)}°K ${activeLocation.lon.toFixed(2)}°D`;
 
   return (
     <div className={`app-shell ${themeClass}`}>
@@ -161,14 +179,14 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
         />
       )}
 
-      {/* Sticky Safe-Area Top Utility Bar */}
+      {/* Sticky Safe-Area NASA Glass Console Top Utility Bar */}
       <header className="top-bar">
         <div className="top-bar-inner">
           <div className="top-bar-left">
             <button
               type="button"
               id="open-location-sheet-btn"
-              className="location-trigger"
+              className="location-trigger btn-3d"
               onClick={() => setLocationSheetOpen(true)}
               aria-label={`Konum değiştir: ${activeLocation.name}, ${activeLocation.province}`}
             >
@@ -213,7 +231,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
             <button
               type="button"
               id="refresh-weather-btn"
-              className="icon-btn"
+              className="icon-btn btn-3d"
               onClick={() => void refresh(true)}
               aria-label="Hava durumunu yenile"
               disabled={isRefreshing || isLoading}
@@ -227,7 +245,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
             <button
               type="button"
               id="open-methodology-btn"
-              className="icon-btn"
+              className="icon-btn btn-3d"
               onClick={() => setMethodologyOpen(true)}
               aria-label="Kaynaklar, efektler ve doğrulama yöntemi"
             >
@@ -236,21 +254,21 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
           </div>
         </div>
 
-        {/* Compact Freshness & Offline Microline */}
-        <div className="status-microline tabular" aria-live="polite">
+        {/* NASA Telemetry Freshness, Coordinates & Sync Microline */}
+        <div className="status-microline hud-mono tabular" aria-live="polite">
           <span>
             {weather
-              ? `Güncelleme: ${formatUpdatedTime(weather.fetchedAtIso, weather.timezone)}${
-                  weather.isFromCache ? ' · Önbellek' : ' · Canlı'
+              ? `${coordReadout} · ${formatUpdatedTime(weather.fetchedAtIso, weather.timezone)}${
+                  weather.isFromCache ? ' ÖNB' : ' CANLI'
                 }`
-              : 'Çoklu model & canlı radar yükleniyor...'}
+              : 'TELEMETRİ BAĞLANIYOR...'}
           </span>
           {isOffline ? (
             <span className="status-badge-offline">
-              <WifiOff size={13} aria-hidden="true" /> Çevrimdışı
+              <WifiOff size={12} aria-hidden="true" /> ÇEVRİMDIŞI
             </span>
           ) : (
-            <span>4 Model + Canlı Radar</span>
+            <span className="hud-sync-pill">4 MODEL + RADAR</span>
           )}
         </div>
       </header>
@@ -283,7 +301,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
             </span>
             <button
               type="button"
-              className="mini-action-btn"
+              className="mini-action-btn btn-3d"
               onClick={() => setEffectPreview('auto')}
             >
               Gerçeğe Dön
@@ -297,7 +315,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
             <span className="a2hs-text">
               <strong>Yeni sürüm hazır.</strong> Güncel sürümü yüklemek için dokunun.
             </span>
-            <button type="button" className="primary-pill-btn" onClick={onApplySwUpdate}>
+            <button type="button" className="primary-pill-btn btn-3d" onClick={onApplySwUpdate}>
               Güncelle
             </button>
           </div>
@@ -313,21 +331,21 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
         {/* Loading Skeleton on Cold Empty Start */}
         {isLoading && !weather && (
           <div className="skeleton-stack" aria-label="Hava durumu yükleniyor">
-            <div className="skeleton-box" style={{ height: 260 }} />
-            <div className="skeleton-box" style={{ height: 220 }} />
-            <div className="skeleton-box" style={{ height: 140 }} />
+            <div className="skeleton-box" style={{ height: 240 }} />
+            <div className="skeleton-box" style={{ height: 185 }} />
+            <div className="skeleton-box" style={{ height: 200 }} />
           </div>
         )}
 
         {/* Hard Error State (only when neither network nor cache has data) */}
         {!isLoading && !weather && error && (
-          <section className="glass-card error-card" role="alert">
+          <section className="glass-card hud-card error-card" role="alert">
             <WifiOff size={32} color="#FDE68A" aria-hidden="true" />
             <h1 style={{ margin: 0, fontSize: '1.15rem' }}>Hava Durumu Alınamadı</h1>
             <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{error}</p>
             <button
               type="button"
-              className="primary-pill-btn"
+              className="primary-pill-btn btn-3d"
               onClick={() => void refresh(true)}
             >
               Tekrar Dene
@@ -335,7 +353,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
           </section>
         )}
 
-        {/* Primary Weather Content */}
+        {/* Primary Weather Content — Hero → 3-Tab Hourly (Bugün/Yarın/3.Gün) → Analysis → 7-Day at Bottom */}
         {weather && (
           <>
             <HeroWeatherCard weather={weather} onJumpToRain={handleJumpToRain} />
@@ -359,14 +377,27 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
             )}
 
             <div className="cards-grid">
+              {/* #1 Immediately under Hero: 3-Tab Hourly Plan (Bugün | Yarın | 3. Gün) */}
+              <HourlyForecastStrip
+                hourly={weather.hourly}
+                hourlyByDay={weather.hourlyByDay}
+                daily={weather.daily}
+                selectedDate={effectiveSelectedDate}
+                onSelectDate={setSelectedHourlyDate}
+              />
+
+              {/* #2 Middle Telemetry & Trust Cards */}
               <RainTruthCard weather={weather} />
               <OutdoorFeelsLikeCard weather={weather} />
-              <HourlyForecastStrip hourly={weather.hourly} />
               <SmartActivitiesCard activities={weather.activities ?? []} />
               <AirQualityCard airQuality={weather.airQuality ?? null} />
+
+              {/* #3 Bottom: 7-Day Weekly Forecast linked back to top Hourly Card */}
               <DailyForecastList
                 daily={weather.daily}
                 currentTempC={weather.current.airTempC}
+                selectedDate={effectiveSelectedDate}
+                onInspectDayHourly={handleInspectDayHourly}
               />
             </div>
 
@@ -380,7 +411,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
             <button
               type="button"
               id="footer-install-shortcut-btn"
-              className="footer-shortcut-btn"
+              className="footer-shortcut-btn btn-3d"
               onClick={() => void handleFooterInstallClick()}
             >
               {canPromptNativeInstall ? (
@@ -394,7 +425,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
             <button
               type="button"
               id="footer-widget-guide-btn"
-              className="footer-shortcut-btn"
+              className="footer-shortcut-btn btn-3d"
               onClick={() => setInstallSheetState({ open: true, tab: 'widget' })}
             >
               <Lock size={13} aria-hidden="true" />

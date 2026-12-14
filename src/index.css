@@ -1907,3 +1907,311 @@ textarea {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* =========================================================
+   NASA MISSION CONTROL / TRANSPARENT 3D GLASS HUD SYSTEM
+   ========================================================= */
+
+.hud-mono {
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.03em;
+}
+
+.hud-sync-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(125, 211, 252, 0.12);
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  color: #bae6fd;
+  font-size: 0.64rem;
+  font-weight: 600;
+}
+
+.hud-tag {
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+  font-size: 0.69rem;
+  font-weight: 650;
+  color: #bae6fd;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(125, 211, 252, 0.28);
+}
+
+/* Elevated Translucent Aerospace Glass Cards with Subtle HUD Corner Reticles */
+.glass-card {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.01) 24%,
+    transparent 100%
+  ), var(--card-bg);
+  border: 1px solid rgba(186, 230, 253, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    0 14px 36px rgba(2, 8, 24, 0.36);
+}
+
+.glass-card::before,
+.glass-card::after {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  opacity: 0.48;
+}
+
+.glass-card::before {
+  top: 7px;
+  left: 7px;
+  border-top: 1.5px solid rgba(125, 211, 252, 0.85);
+  border-left: 1.5px solid rgba(125, 211, 252, 0.85);
+  border-top-left-radius: 5px;
+}
+
+.glass-card::after {
+  bottom: 7px;
+  right: 7px;
+  border-bottom: 1.5px solid rgba(125, 211, 252, 0.85);
+  border-right: 1.5px solid rgba(125, 211, 252, 0.85);
+  border-bottom-right-radius: 5px;
+}
+
+/* Tighten Hero slightly so 3-Tab Hourly Forecast peeks cleanly above the fold on iPhone */
+.hero-section {
+  padding: 4px 4px 2px;
+  gap: 7px;
+}
+
+.hero-temp-number {
+  font-size: clamp(3.6rem, 2.5rem + 5.8vw, 4.9rem);
+}
+
+/* Tactile Transparent 3D Beveled Glass Buttons */
+.btn-3d,
+.radar-toggle-btn,
+.mini-action-btn,
+.gps-btn,
+.hero-rain-banner {
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.05) 48%,
+    rgba(3, 10, 26, 0.24) 100%
+  );
+  border-color: rgba(186, 230, 253, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.36),
+    0 5px 14px rgba(2, 8, 24, 0.36),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 110ms ease, box-shadow 140ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.btn-3d:active,
+.radar-toggle-btn:active,
+.mini-action-btn:active,
+.gps-btn:active,
+.hero-rain-banner:active {
+  transform: translateY(1.5px) scale(0.988);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.48),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 4px rgba(2, 8, 24, 0.35);
+}
+
+.glass-3d-track {
+  background: rgba(3, 10, 26, 0.44);
+  border: 1px solid rgba(186, 230, 253, 0.2);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+  padding: 3px;
+}
+
+.btn-3d-tab {
+  transition: background 140ms ease, box-shadow 140ms ease, color 140ms ease;
+}
+
+.btn-3d-tab.is-active {
+  background: linear-gradient(
+    180deg,
+    rgba(125, 211, 252, 0.36) 0%,
+    rgba(56, 189, 248, 0.18) 100%
+  );
+  border: 1px solid rgba(186, 230, 253, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 2px 8px rgba(14, 165, 233, 0.28);
+  color: #ffffff;
+}
+
+/* 3-Tab Hourly Day Switcher (Bugün | Yarın | 3. Gün) */
+.hourly-header-wrap {
+  margin-bottom: 10px;
+}
+
+.day-tabs-3d {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.day-tab-btn {
+  min-height: 46px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(186, 230, 253, 0.22);
+  background-color: rgba(6, 18, 40, 0.44);
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.day-tab-btn.is-active {
+  background-color: rgba(14, 116, 180, 0.42);
+  background-image: linear-gradient(
+    180deg,
+    rgba(186, 230, 253, 0.32) 0%,
+    rgba(56, 189, 248, 0.14) 52%,
+    rgba(7, 30, 61, 0.3) 100%
+  );
+  border-color: rgba(125, 211, 252, 0.68);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.28),
+    0 5px 16px rgba(14, 165, 233, 0.26);
+}
+
+.day-tab-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.day-tab-meta {
+  font-size: 0.69rem;
+  color: #bae6fd;
+  opacity: 0.92;
+}
+
+.day-plan-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 8px 11px;
+  margin-bottom: 10px;
+  border-radius: 13px;
+  background: rgba(5, 18, 40, 0.46);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  font-size: 0.79rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.day-plan-banner strong {
+  color: var(--text-primary);
+}
+
+/* 3D Translucent Hourly Capsule */
+.hourly-item {
+  flex: 0 0 68px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.04) 50%,
+    rgba(4, 14, 32, 0.24) 100%
+  );
+  border: 1px solid rgba(186, 230, 253, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 10px rgba(2, 8, 24, 0.24);
+}
+
+.hourly-item.is-now {
+  background: linear-gradient(
+    180deg,
+    rgba(125, 211, 252, 0.28) 0%,
+    rgba(56, 189, 248, 0.12) 55%,
+    rgba(7, 30, 61, 0.34) 100%
+  );
+  border-color: rgba(125, 211, 252, 0.56);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 4px 14px rgba(14, 165, 233, 0.22);
+}
+
+/* 7-Day Expanded 4-Part Breakdown & Jump-to-Hourly 3D Button */
+.daily-row.is-selected-day .daily-day {
+  color: var(--accent-rain);
+}
+
+.day-parts-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.day-part-tile {
+  background: rgba(6, 18, 40, 0.42);
+  border: 1px solid rgba(186, 230, 253, 0.14);
+  border-radius: 11px;
+  padding: 7px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.day-part-label {
+  font-size: 0.67rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.day-part-temp {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.day-part-sub {
+  font-size: 0.65rem;
+  color: var(--accent-rain);
+}
+
+.daily-expand-meta {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin-bottom: 8px;
+}
+
+.daily-jump-hourly-btn {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  background-color: rgba(14, 116, 180, 0.28);
+  color: #e0f2fe;
+  font-size: 0.8rem;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}

@@ -143,6 +143,15 @@ export interface HourlyForecastItem {
   conditionTr: string;
 }
 
+export interface DayPartSummary {
+  key: 'morning' | 'noon' | 'evening' | 'night';
+  labelTr: string;
+  feelsLikeC: number;
+  airTempC: number;
+  precipProbPct: number;
+  icon: WeatherIconKind;
+}
+
 export interface DailyForecastItem {
   isoDate: string;
   dayLabel: string;
@@ -162,6 +171,8 @@ export interface DailyForecastItem {
   icon: WeatherIconKind;
   conditionTr: string;
   overnightNoteTr: string | null;
+  planSummaryTr?: string;
+  dayParts?: DayPartSummary[];
 }
 
 export interface CurrentConditions {
@@ -230,6 +241,7 @@ export interface WeatherViewModel {
   airQuality: AirQualityData | null;
   activities: ActivityRecommendation[];
   hourly: HourlyForecastItem[];
+  hourlyByDay?: Record<string, HourlyForecastItem[]>;
   daily: DailyForecastItem[];
   isFromCache?: boolean;
 }
