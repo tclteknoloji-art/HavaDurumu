@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ChevronDown,
@@ -72,6 +72,10 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
   }>({ open: false, tab: 'install' });
   const [effectPreview, setEffectPreview] = useState<EffectPreviewOverride>('auto');
   const [selectedHourlyDate, setSelectedHourlyDate] = useState<string>('');
+  const [manualOverrideInSession, setManualOverrideInSession] = useState(false);
+
+  const manualOverrideRef = useRef<boolean>(false);
+  const lastAutoLocateAtRef = useRef<number>(0);
 
   const { weather, isLoading, isRefreshing, isOffline, error, refresh } =
     useWeather(activeLocation);
@@ -86,10 +90,54 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
     );
   }, [weather?.location.id, weather?.daily]);
 
-  const handleSelectLocation = useCallback((loc: SavedLocation) => {
+  const applyLocation = useCallback((loc: SavedLocation, isManual: boolean) => {
     setActiveLocation(loc);
     saveActiveLocation(loc);
+    manualOverrideRef.current = isManual;
+    setManualOverrideInSession(isManual);
   }, []);
+
+  const handleSelectLocation = useCallback(
+    (loc: SavedLocation) => {
+      applyLocation(loc, !loc.isCurrentGps);
+    },
+    [applyLocation]
+  );
+
+  // Automatic GPS detection on every fresh app open so the app never gets stuck on an old city
+  useEffect(() => {
+    let cancelled = false;
+    lastAutoLocateAtRef.current = Date.now();
+
+    void locateUser({ silent: true, forceFresh: false }).then((resolved) => {
+      if (cancelled || !resolved || manualOverrideRef.current) return;
+      applyLocation(resolved, false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [locateUser, applyLocation]);
+
+  // Also re-detect GPS automatically when returning to the PWA from background after >= 3 min
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (manualOverrideRef.current || geoStatus === 'denied') return;
+      const elapsedMs = Date.now() - lastAutoLocateAtRef.current;
+      if (elapsedMs < 3 * 60 * 1000) return;
+
+      lastAutoLocateAtRef.current = Date.now();
+      void locateUser({ silent: true, forceFresh: true }).then((resolved) => {
+        if (resolved && !manualOverrideRef.current) {
+          applyLocation(resolved, false);
+        }
+      });
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [geoStatus, locateUser, applyLocation]);
 
   const handleToggleFavorite = useCallback((loc: SavedLocation) => {
     setFavorites((prev) => {
@@ -105,12 +153,29 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
   }, []);
 
   const handleGpsLocate = useCallback(async () => {
-    const resolved = await locateUser();
+    lastAutoLocateAtRef.current = Date.now();
+    const resolved = await locateUser({ silent: false, forceFresh: true });
     if (resolved) {
-      handleSelectLocation(resolved);
+      applyLocation(resolved, false);
       setLocationSheetOpen(false);
     }
-  }, [locateUser, handleSelectLocation]);
+  }, [locateUser, applyLocation]);
+
+  // When tracking live GPS, refresh button / pull-to-refresh updates BOTH live GPS and weather
+  const handleRefreshAll = useCallback(async () => {
+    if (!manualOverrideInSession && geoStatus !== 'denied') {
+      lastAutoLocateAtRef.current = Date.now();
+      const resolved = await locateUser({ silent: true, forceFresh: true });
+      if (resolved) {
+        const moved =
+          Math.abs(resolved.lat - activeLocation.lat) > 0.004 ||
+          Math.abs(resolved.lon - activeLocation.lon) > 0.004;
+        applyLocation(resolved, false);
+        if (moved) return; // useWeather automatically fetches for the new coordinates
+      }
+    }
+    await refresh(true);
+  }, [manualOverrideInSession, geoStatus, locateUser, activeLocation.lat, activeLocation.lon, applyLocation, refresh]);
 
   const handleJumpToRain = useCallback(() => {
     document.getElementById('rain-truth-section')?.scrollIntoView({ behavior: 'smooth' });
@@ -138,7 +203,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
   const { pullDistance, isPullReady } = useTouchGestures({
     enabled: !anyModalOpen,
     canSwipeCities: favorites.length > 1,
-    onPullRefresh: () => void refresh(true),
+    onPullRefresh: () => void handleRefreshAll(),
     onSwipeNextCity: () => handleSwipeCity(1),
     onSwipePrevCity: () => handleSwipeCity(-1),
   });
@@ -232,13 +297,13 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
               type="button"
               id="refresh-weather-btn"
               className="icon-btn btn-3d"
-              onClick={() => void refresh(true)}
-              aria-label="Hava durumunu yenile"
-              disabled={isRefreshing || isLoading}
+              onClick={() => void handleRefreshAll()}
+              aria-label="Konumu ve hava durumunu yenile"
+              disabled={isRefreshing || isLoading || geoStatus === 'locating'}
             >
               <RefreshCw
                 size={18}
-                className={isRefreshing || isLoading ? 'spin' : undefined}
+                className={isRefreshing || isLoading || geoStatus === 'locating' ? 'spin' : undefined}
                 aria-hidden="true"
               />
             </button>
@@ -254,19 +319,31 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
           </div>
         </div>
 
-        {/* NASA Telemetry Freshness, Coordinates & Sync Microline */}
+        {/* NASA Telemetry Freshness, Coordinates & Live GPS Return Action */}
         <div className="status-microline hud-mono tabular" aria-live="polite">
           <span>
-            {weather
-              ? `${coordReadout} · ${formatUpdatedTime(weather.fetchedAtIso, weather.timezone)}${
-                  weather.isFromCache ? ' ÖNB' : ' CANLI'
-                }`
-              : 'TELEMETRİ BAĞLANIYOR...'}
+            {geoStatus === 'locating'
+              ? 'GPS KONUM TESPİT EDİLİYOR...'
+              : weather
+                ? `${coordReadout} · ${formatUpdatedTime(weather.fetchedAtIso, weather.timezone)}${
+                    weather.isFromCache ? ' ÖNB' : ' CANLI'
+                  }`
+                : 'TELEMETRİ BAĞLANIYOR...'}
           </span>
           {isOffline ? (
             <span className="status-badge-offline">
               <WifiOff size={12} aria-hidden="true" /> ÇEVRİMDIŞI
             </span>
+          ) : !activeLocation.isCurrentGps && geoStatus !== 'denied' ? (
+            <button
+              type="button"
+              id="return-gps-btn"
+              className="hud-sync-pill hud-gps-btn"
+              onClick={() => void handleGpsLocate()}
+            >
+              <LocateFixed size={11} aria-hidden="true" />
+              <span>KONUMUMA DÖN</span>
+            </button>
           ) : (
             <span className="hud-sync-pill">4 MODEL + RADAR</span>
           )}
