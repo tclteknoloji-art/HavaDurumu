@@ -25,6 +25,7 @@ interface NominatimItem {
     province?: string;
     state?: string;
     country?: string;
+    country_code?: string;
   };
 }
 
@@ -76,11 +77,22 @@ interface OpenMeteoGeoResult {
   country_code?: string;
 }
 
+export function formatLocationProvince(addr: NonNullable<NominatimItem['address']>): string {
+  const isTurkey =
+    addr.country_code?.toLowerCase() === 'tr' ||
+    addr.country?.toLocaleLowerCase('tr-TR') === 'türkiye';
+
+  if (isTurkey) {
+    return addr.province ?? addr.state ?? addr.city ?? 'Türkiye';
+  }
+  return addr.country ?? addr.state ?? addr.province ?? '';
+}
+
 /**
- * Hybrid Turkish + International search:
+ * Hybrid Turkish + Worldwide search:
  * 1. Instant 0ms local search across 39 Istanbul districts + 81 provinces + major TR districts & aliases
- * 2. Remote Nominatim search for neighborhoods / smaller Turkish districts
- * 3. Open-Meteo Geocoding fallback if Nominatim fails/throttles or for international cities
+ * 2. Remote Nominatim search (Turkey-scoped when local TR matches exist, global otherwise so Hollanda/Amsterdam/Europe work seamlessly!)
+ * 3. Open-Meteo Geocoding fallback if Nominatim fails/throttles
  */
 export async function searchLocationsHybrid(
   query: string,
@@ -102,7 +114,11 @@ export async function searchLocationsHybrid(
     url.searchParams.set('format', 'jsonv2');
     url.searchParams.set('addressdetails', '1');
     url.searchParams.set('accept-language', 'tr');
-    url.searchParams.set('countrycodes', 'tr');
+    // Only restrict to Turkey when we already have local Turkish matches;
+    // otherwise search globally so Netherlands (Amsterdam, Rotterdam, Utrecht, etc.) works cleanly!
+    if (localMatches.length > 0) {
+      url.searchParams.set('countrycodes', 'tr');
+    }
     url.searchParams.set('limit', '6');
 
     const res = await fetch(url.toString(), { signal });
@@ -122,11 +138,11 @@ export async function searchLocationsHybrid(
           addr.city_district ??
           addr.district ??
           addr.municipality ??
-          addr.suburb ??
           addr.city ??
+          addr.suburb ??
           item.name ??
           trimmed;
-        const province = addr.province ?? addr.city ?? addr.state ?? 'Türkiye';
+        const province = formatLocationProvince(addr);
 
         const duplicate = [...localMatches, ...remote].some(
           (existing) => haversineKm(existing.lat, existing.lon, lat, lon) < 3.5
@@ -138,7 +154,7 @@ export async function searchLocationsHybrid(
           name,
           province,
           neighborhood: addr.suburb && addr.suburb !== name ? addr.suburb : undefined,
-          country: addr.country ?? 'Türkiye',
+          country: addr.country ?? '',
           lat,
           lon,
         });
@@ -148,11 +164,12 @@ export async function searchLocationsHybrid(
     // Fall through to Open-Meteo fallback
   }
 
-  // Fallback to Open-Meteo Geocoding if Nominatim returned nothing (throttled/offline/international)
+  // Fallback to Open-Meteo Geocoding if Nominatim returned nothing (throttled/offline)
   if (localMatches.length === 0 && remote.length === 0) {
+    const fallbackQuery = trimmed.split(/[,\s]+/)[0] || trimmed;
     try {
       const omUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
-      omUrl.searchParams.set('name', trimmed);
+      omUrl.searchParams.set('name', fallbackQuery);
       omUrl.searchParams.set('count', '6');
       omUrl.searchParams.set('language', 'tr');
       omUrl.searchParams.set('format', 'json');
@@ -161,10 +178,11 @@ export async function searchLocationsHybrid(
       if (omRes.ok) {
         const json = (await omRes.json()) as { results?: OpenMeteoGeoResult[] };
         for (const r of json.results ?? []) {
+          const isTr = r.country_code?.toUpperCase() === 'TR';
           remote.push({
             id: `om-${r.id}`,
             name: r.name,
-            province: r.admin1 ?? r.country ?? '',
+            province: isTr ? (r.admin1 ?? 'Türkiye') : (r.country ?? r.admin1 ?? ''),
             country: r.country ?? '',
             lat: r.latitude,
             lon: r.longitude,
@@ -180,7 +198,7 @@ export async function searchLocationsHybrid(
 }
 
 /**
- * Reverse geocodes GPS coordinates to Turkish district + province (e.g., Avcılar, İstanbul)
+ * Reverse geocodes GPS coordinates to District + Province (Turkey) or City + Country (Worldwide, e.g. Amsterdam, Hollanda)
  * with localStorage grid caching (~0.005° ≈ 500m) and instant offline fallback.
  */
 export async function reverseGeocodeTurkish(
@@ -215,10 +233,10 @@ export async function reverseGeocodeTurkish(
           addr.town ??
           addr.city_district ??
           addr.district ??
-          addr.municipality ??
           addr.city ??
+          addr.municipality ??
           addr.province;
-        const province = addr.province ?? addr.state ?? addr.city ?? 'Türkiye';
+        const province = formatLocationProvince(addr);
         const neighborhood = addr.suburb ?? addr.neighbourhood ?? addr.quarter;
 
         if (district) {
@@ -227,7 +245,7 @@ export async function reverseGeocodeTurkish(
             name: district,
             province,
             neighborhood: neighborhood && neighborhood !== district ? neighborhood : undefined,
-            country: addr.country ?? 'Türkiye',
+            country: addr.country ?? '',
             lat,
             lon,
             isCurrentGps: true,
@@ -241,7 +259,7 @@ export async function reverseGeocodeTurkish(
       signal?.removeEventListener('abort', onAbort);
     }
   } catch {
-    // Fall back to nearest embedded Turkish district/city
+    // Fall back to nearest embedded Turkish district/city if inside Turkey
   }
 
   const nearest = findNearestEmbeddedTurkishLocation(lat, lon);
@@ -255,10 +273,12 @@ export async function reverseGeocodeTurkish(
     };
   }
 
+  const latHem = lat >= 0 ? 'K' : 'G';
+  const lonHem = lon >= 0 ? 'D' : 'B';
   return {
     id: `gps-${lat.toFixed(3)}-${lon.toFixed(3)}`,
     name: 'Mevcut Konum',
-    province: `${lat.toFixed(2)}°K, ${lon.toFixed(2)}°D`,
+    province: `${Math.abs(lat).toFixed(2)}°${latHem}, ${Math.abs(lon).toFixed(2)}°${lonHem}`,
     lat,
     lon,
     isCurrentGps: true,

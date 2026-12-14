@@ -163,7 +163,7 @@ export function App({ swUpdateReady = false, onApplySwUpdate }: AppProps) {
     selectedHourlyDate || weather?.daily?.[0]?.isoDate || '';
 
   const themeClass = `theme-${weather?.theme ?? 'day_clear'}`;
-  const coordReadout = `${activeLocation.lat.toFixed(2)}°K ${activeLocation.lon.toFixed(2)}°D`;
+  const coordReadout = `${Math.abs(activeLocation.lat).toFixed(2)}°${activeLocation.lat >= 0 ? 'K' : 'G'} ${Math.abs(activeLocation.lon).toFixed(2)}°${activeLocation.lon >= 0 ? 'D' : 'B'}`;
 
   return (
     <div className={`app-shell ${themeClass}`}>

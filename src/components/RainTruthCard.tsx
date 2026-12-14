@@ -275,18 +275,22 @@ export function RainTruthCard({ weather }: RainTruthCardProps) {
         </div>
       )}
 
-      {/* Official MGM Radar & Warnings Quick-Link when risk is elevated */}
-      {rain.shouldShowMgmLink && (
-        <a
-          href="https://www.mgm.gov.tr/sondurum/radar.aspx"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mgm-link-card"
-        >
-          <span>MGM Resmi Doppler Radar & Meteorolojik Uyarıları Aç</span>
-          <ExternalLink size={16} aria-hidden="true" />
-        </a>
-      )}
+      {/* Official MGM Radar & Warnings Quick-Link when risk is elevated inside Turkey */}
+      {rain.shouldShowMgmLink &&
+        location.lat >= 35.5 &&
+        location.lat <= 42.5 &&
+        location.lon >= 25.5 &&
+        location.lon <= 45.0 && (
+          <a
+            href="https://www.mgm.gov.tr/sondurum/radar.aspx"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mgm-link-card"
+          >
+            <span>MGM Resmi Doppler Radar & Meteorolojik Uyarıları Aç</span>
+            <ExternalLink size={16} aria-hidden="true" />
+          </a>
+        )}
 
       {/* On-Device Reality Check Feedback Loop */}
       <div className="reality-check-bar">

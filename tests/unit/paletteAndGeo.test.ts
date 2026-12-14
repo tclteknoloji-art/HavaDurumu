@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeUniversalBluePixel, latLonToTilePixel } from '../../src/data/rainviewerPalette';
 import { normalizeTurkish, searchLocalTurkishLocations } from '../../src/data/turkeyLocations';
+import { formatLocationProvince } from '../../src/services/geocoding';
 
 describe('RainViewer Universal Blue Palette & Slippy Tile Math', () => {
   it('treats transparent pixels as 0 dBZ and beige clutter as <15 dBZ', () => {
@@ -62,5 +63,25 @@ describe('Turkish Diacritic-Tolerant District Catalog', () => {
     expect(searchLocalTurkishLocations('eyup')[0]?.name).toBe('Eyüpsultan');
     expect(searchLocalTurkishLocations('bahcesehir')[0]?.name).toBe('Başakşehir');
     expect(searchLocalTurkishLocations('taksim')[0]?.name).toBe('Beyoğlu');
+  });
+
+  it('formats international locations (e.g. Amsterdam, Hollanda) cleanly vs Turkish provinces', () => {
+    expect(
+      formatLocationProvince({
+        city: 'Amsterdam',
+        state: 'Noord-Holland',
+        country: 'Hollanda',
+        country_code: 'nl',
+      })
+    ).toBe('Hollanda');
+
+    expect(
+      formatLocationProvince({
+        town: 'Gaziosmanpaşa',
+        province: 'İstanbul',
+        country: 'Türkiye',
+        country_code: 'tr',
+      })
+    ).toBe('İstanbul');
   });
 });
